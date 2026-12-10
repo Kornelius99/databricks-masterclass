@@ -1,0 +1,33 @@
+# Governance as code: the policy file is deployed with the job, and the job applies it.
+#   databricks bundle deploy -t dev      databricks bundle run claims_governance -t dev
+bundle:
+  name: claims-governance
+
+include:
+  - resources/*.yml
+
+sync:
+  paths:
+    - ../src
+    - ../policy
+    - .
+
+variables:
+  catalog_schema:
+    default: workspace.claims
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://your-workspace.cloud.databricks.com
+  prod:
+    mode: production
+    workspace:
+      host: https://your-workspace.cloud.databricks.com
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: 00000000-0000-0000-0000-000000000000   # the only identity allowed to change grants
+    variables:
+      catalog_schema: prod.claims

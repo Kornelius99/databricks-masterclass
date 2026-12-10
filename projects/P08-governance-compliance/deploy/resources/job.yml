@@ -1,0 +1,32 @@
+resources:
+  jobs:
+    claims_governance:
+      name: claims-governance-${bundle.target}
+      schedule:
+        quartz_cron_expression: "0 30 2 * * ?"      # nightly 02:30 UTC
+        timezone_id: UTC
+        pause_status: PAUSED
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: pipeline
+          spark_python_task: {python_file: ../run_job.py, parameters: [pipeline, "${var.catalog_schema}"]}
+          environment_key: default
+        - task_key: apply_policy                       # re-applying is safe: every statement is idempotent
+          depends_on: [{task_key: pipeline}]
+          spark_python_task: {python_file: ../run_job.py, parameters: [apply_policy, "${var.catalog_schema}"]}
+          environment_key: default
+        - task_key: scan_for_pii                       # fails the run if PII sits in a column not classified for it
+          depends_on: [{task_key: apply_policy}]
+          spark_python_task: {python_file: ../run_job.py, parameters: [scan, "${var.catalog_schema}"]}
+          environment_key: default
+        - task_key: retention
+          depends_on: [{task_key: scan_for_pii}]
+          spark_python_task: {python_file: ../run_job.py, parameters: [retention, "${var.catalog_schema}"]}
+          environment_key: default
+      email_notifications:
+        on_failure: [data-governance@insure.example]
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
+            dependencies: [pyyaml]

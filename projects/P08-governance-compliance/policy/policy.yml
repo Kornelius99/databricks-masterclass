@@ -1,0 +1,72 @@
+# Access policy for the claims platform. Owned by the data governance team; changed by pull request only.
+# One file drives both the Unity Catalog SQL (compile.py) and the local enforcement used in tests (access.py).
+
+groups:
+  claims_adjusters:    {owner: claims-operations, description: Handle claims in their own region}
+  fraud_investigators: {owner: special-investigations, description: Investigate fraud across all regions}
+  analysts:            {owner: analytics, description: Build reports; no personal data in clear}
+  external_auditors:   {owner: compliance, description: Annual audit; aggregates only}
+  data_engineers:      {owner: data-platform, description: Build and run pipelines}
+
+# Who sees a column, by classification. Not a reader and not in masked_for -> the value is NULL.
+classifications:
+  public:       {readers: [claims_adjusters, fraud_investigators, analysts, external_auditors, data_engineers]}
+  internal:     {readers: [claims_adjusters, fraud_investigators, analysts, data_engineers]}
+  confidential: {readers: [claims_adjusters, fraud_investigators], masked_for: [analysts, data_engineers]}
+  restricted:   {readers: [fraud_investigators], masked_for: [claims_adjusters]}
+
+# Same SQL in Unity Catalog and in local tests. `v` is the column value.
+masks:
+  last4:       "concat('***-**-', right(v, 4))"
+  email:       "concat('***@', substring_index(v, '@', -1))"
+  initials:    "regexp_replace(v, '([A-Za-z])[A-Za-z]*', '$1.')"
+  redact:      "'[REDACTED]'"
+  round_1000:  "cast(round(v, -3) as decimal(12,2))"
+
+tables:
+  silver_customers:
+    owner: claims-data-team
+    retention: {days: 2555, column: last_claim_date}        # 7 years after the last claim
+    row_filter: {column: region, by_user_attribute: region, exempt: [fraud_investigators, analysts, data_engineers]}
+    columns:
+      customer_id:   {class: internal}
+      full_name:     {class: confidential, mask: initials}
+      national_id:   {class: restricted, mask: last4}
+      email:         {class: confidential, mask: email}
+      region:        {class: internal}
+      last_claim_date: {class: internal}
+
+  silver_claims:
+    owner: claims-data-team
+    retention: {days: 2555, column: filed_date}
+    row_filter: {column: region, by_user_attribute: region, exempt: [fraud_investigators, analysts, data_engineers]}
+    columns:
+      claim_id:      {class: internal}
+      customer_id:   {class: internal}
+      region:        {class: internal}
+      claim_type:    {class: internal}
+      amount:        {class: confidential, mask: round_1000, type: 'decimal(12,2)'}
+      status:        {class: internal}
+      filed_date:    {class: internal}
+      adjuster_id:   {class: internal}
+      notes:         {class: restricted, mask: redact}         # free text: people paste anything into it
+
+  gold_claims_monthly:
+    owner: claims-data-team
+    retention: {days: 3650, column: month_start}
+    columns:
+      month_start:   {class: public}
+      region:        {class: public}
+      claim_type:    {class: public}
+      claims:        {class: public}
+      total_amount:  {class: public}
+
+# Local stand-in for identity provider groups and user attributes (on Databricks: SCIM groups + a user_attributes table).
+users:
+  sara@insure.example:   {groups: [claims_adjusters], region: north}
+  li@insure.example:     {groups: [claims_adjusters], region: south}
+  omar@insure.example:   {groups: [analysts]}
+  dana@insure.example:   {groups: [fraud_investigators]}
+  audit@firm.example:    {groups: [external_auditors]}
+  eng@insure.example:    {groups: [data_engineers]}
+  guest@insure.example:  {groups: []}
