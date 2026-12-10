@@ -16,11 +16,30 @@ The tests in `tests/` re-run each lesson on Apache Spark and check that the resu
 |---|---|---|
 | Prerequisites | P01 to P10: SQL, Python, data modelling, ETL, big data, cloud, Git, file formats | P01 available |
 | Core masterclass | Days 1 to 30: Spark, Delta Lake, pipelines, Unity Catalog, streaming, clouds, AI, architecture | D01 to D03 available |
-| Projects | 10 end-to-end builds, beginner to architect | Specs ready |
+| Projects | 10 end-to-end builds, beginner to architect | **All 10 built**, 157 acceptance tests |
 
 Want it all in one video? Watch the **[full course on YouTube](https://www.youtube.com/watch?v=7xb9Ll8W7KU)** (5 hours) and follow along with the [course map](docs/full-course.md).
 
 Full plan: [docs/curriculum.md](docs/curriculum.md) · Projects: [docs/projects.md](docs/projects.md) · Skills by job level: [docs/skills-matrix.md](docs/skills-matrix.md)
+
+## Projects
+Ten job-ready builds with synthetic data that has real problems planted in it, and tests that prove each problem is caught.
+Each has a README with real results, a data dictionary, a deploy bundle and an `INTERVIEW.md` with the story, CV bullets and likely questions.
+
+| # | Project | Level |
+|---|---|---|
+| P01 | [Retail sales lakehouse](projects/P01-retail-sales-lakehouse) | Beginner |
+| P02 | [Telecom commission platform](projects/P02-telecom-commission-platform) | Beginner → intermediate |
+| P03 | [Banking transactions: balances, alerts, reconciliation](projects/P03-banking-transactions-monitoring) | Intermediate |
+| P04 | [Real-time e-commerce (Structured Streaming)](projects/P04-realtime-ecommerce-streaming) | Intermediate |
+| P05 | [Healthcare PII standardisation](projects/P05-healthcare-pii-standardisation) | Intermediate → advanced |
+| P06 | [Legacy warehouse migration](projects/P06-legacy-warehouse-migration) | Advanced |
+| P07 | [Multi-cloud lakehouse: Terraform, bundles, DR](projects/P07-multicloud-lakehouse) | Architect |
+| P08 | [Governance and compliance as code](projects/P08-governance-compliance) | Senior / lead |
+| P09 | [Churn prediction with MLflow](projects/P09-churn-prediction) | Advanced AI |
+| P10 | [AI data assistant: semantic layer and guardrails](projects/P10-ai-data-assistant) | Advanced AI |
+
+Details and headline results: [docs/projects.md](docs/projects.md).
 
 ## Lessons
 | # | Lesson | Video | Files |

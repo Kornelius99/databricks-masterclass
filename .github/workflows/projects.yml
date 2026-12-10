@@ -1,0 +1,64 @@
+name: projects
+# Every project's acceptance tests, in parallel. A project is finished when these pass, not when the code runs once.
+on:
+  push:
+    paths: ["projects/**", "requirements.txt", ".github/workflows/projects.yml"]
+  pull_request:
+    paths: ["projects/**", "requirements.txt", ".github/workflows/projects.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - P01-retail-sales-lakehouse
+          - P02-telecom-commission-platform
+          - P03-banking-transactions-monitoring
+          - P04-realtime-ecommerce-streaming
+          - P05-healthcare-pii-standardisation
+          - P06-legacy-warehouse-migration
+          - P07-multicloud-lakehouse
+          - P08-governance-compliance
+          - P09-churn-prediction
+          - P10-ai-data-assistant
+    defaults:
+      run:
+        working-directory: projects/${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - name: Install
+        run: |
+          pip install -r ../../requirements.txt
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+      - name: Cache Spark packages (delta jars)
+        uses: actions/cache@v4
+        with:
+          path: ~/.ivy2.5.2
+          key: ivy-${{ hashFiles('requirements.txt') }}
+      - name: Acceptance tests
+        run: pytest -q
+
+  terraform:
+    # P07: the registry is reachable from GitHub runners, so validate goes further than the local fmt + parse tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { env: [azure-dev, aws-prod, gcp-dev] }
+    defaults:
+      run:
+        working-directory: projects/P07-multicloud-lakehouse/infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.9.8" }
+      - run: terraform fmt -check -recursive .
+      - run: terraform -chdir=envs/${{ matrix.env }} init -backend=false
+      - run: terraform -chdir=envs/${{ matrix.env }} validate

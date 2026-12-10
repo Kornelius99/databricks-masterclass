@@ -1,23 +1,38 @@
 # Project specifications
 
-Ten end-to-end projects, from beginner to architect. Each gets its own folder (later its own repository) with the same layout:
+## Built projects
+
+All ten are built and tested: **157 acceptance tests**, run on every push by [`.github/workflows/projects.yml`](../.github/workflows/projects.yml).
+Each one plants the problems real data has, and its tests prove the pipeline finds them.
+
+| # | Project | Level | You learn | Headline result | Tests |
+|---|---|---|---|---|---|
+| P01 | [Retail sales lakehouse](../projects/P01-retail-sales-lakehouse) | Beginner | Medallion layers, quarantine, idempotent daily loads | Gold revenue = silver revenue; reruns don't double | 6 |
+| P02 | [Telecom commission platform](../projects/P02-telecom-commission-platform) | Beginner → intermediate | MERGE, SCD2, rules tables, reconciliation | Commission uses the agent's team on the sale date | 10 |
+| P03 | [Banking transactions](../projects/P03-banking-transactions-monitoring) | Intermediate | Late data, balances, AML-style alerts, core reconciliation | 394/400 balances match; all 6 breaks traced to one lost transaction | 12 |
+| P04 | [Real-time e-commerce](../projects/P04-realtime-ecommerce-streaming) | Intermediate | Structured Streaming, exactly-once, watermarks | Exact history vs live view: the 95-minute-late order shown | 11 |
+| P05 | [Healthcare PII standardisation](../projects/P05-healthcare-pii-standardisation) | Intermediate → advanced | Peppered keys, patient matching, masks, erasure | 147 records → 122 patients; small cells suppressed | 10 |
+| P06 | [Legacy warehouse migration](../projects/P06-legacy-warehouse-migration) | Advanced | JDBC extract, translation, reconciliation framework | 23/23 checks pass; the recon found 4 real migration bugs | 14 |
+| P07 | [Multi-cloud lakehouse](../projects/P07-multicloud-lakehouse) | Architect | Terraform on 3 clouds, bundles, OIDC CI, DR with CDF | Same code on Azure, AWS, GCP; DR verified by checksum | 20 |
+| P08 | [Governance and compliance](../projects/P08-governance-compliance) | Senior / lead | Policy as code → UC grants, masks, row filters; audit; retention | 0 hand-written grants; PII scan found 84 identifiers in free text | 19 |
+| P09 | [Churn prediction](../projects/P09-churn-prediction) | Advanced AI | Point-in-time features, leakage guard, MLflow champion gate, drift | Calibrated model +3,130 vs −12,755 for a similar-AUC one | 15 |
+| P10 | [AI data assistant](../projects/P10-ai-data-assistant) | Advanced AI | Semantic layer, plan-not-SQL, guardrails, golden-set eval | 0 wrong answers vs 20/22 wrong with raw-column definitions | 40 |
+
+Every project folder has the same layout:
 
 ```
-README.md            business problem, architecture diagram, how to run
-data/                synthetic sample data (or a generator script)
-docs/data_dictionary.md
-notebooks/           01_bronze, 02_silver, 03_gold
-sql/                 dashboard and check queries
-tests/               data quality and unit tests
-deploy/              job definition / bundle, per cloud where relevant
-INTERVIEW.md         how to explain the project in 2 minutes, plus likely questions
+README.md            business problem, architecture, real results, planted problems -> test that catches each
+INTERVIEW.md         two-minute story, CV bullets, interview questions with answers
+src/<package>/       generator (synthetic data with planted problems) + pipeline
+tests/               acceptance tests: the project is finished when these pass
+sql/                 setup, reports and checks for Databricks SQL
+deploy/              Databricks Asset Bundle (databricks.yml, resources/job.yml, run_job.py)
+docs/                data dictionary (+ runbooks where relevant)
 ```
-
-Every project has **acceptance checks**: it's finished when they all pass, not when the code runs once.
-All data is synthetic. No real customer, patient or company data is used anywhere.
 
 ---
 
+## Original specifications
 ## 1. Retail sales lakehouse · Beginner
 **Business problem:** a chain of shops sends daily sales as CSV and its product catalogue as JSON. Managers want daily revenue by store and category.
 **Data:** `sales_YYYYMMDD.csv` (order_id, store_id, product_id, qty, price, sold_at), `products.json`, `stores.csv`.
