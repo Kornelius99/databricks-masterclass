@@ -1,0 +1,28 @@
+# Databricks Asset Bundle. From this folder:  databricks bundle deploy -t dev  then  databricks bundle run migration_parallel_run -t dev
+bundle:
+  name: legacy-warehouse-migration
+
+include:
+  - resources/*.yml
+
+sync:
+  paths:
+    - ../src
+    - .
+
+variables:
+  catalog:
+    description: Unity Catalog catalog
+    default: workspace
+  schema:
+    description: Schema for all migrated tables
+    default: sales_dw
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
+    variables:
+      schema: sales_dw_prod

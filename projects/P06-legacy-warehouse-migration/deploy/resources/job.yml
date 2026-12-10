@@ -1,0 +1,28 @@
+resources:
+  jobs:
+    migration_parallel_run:
+      name: legacy-migration-parallel-run
+      schedule:
+        quartz_cron_expression: "0 0 3 ? * *"      # nightly during the parallel run, after the legacy batch window
+        timezone_id: UTC
+        pause_status: PAUSED
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: migrate
+          spark_python_task:
+            python_file: ../run_job.py
+            parameters: [migrate, --jdbc-secret, legacy/jdbc_url, --catalog, "${var.catalog}.${var.schema}"]
+          environment_key: default
+        - task_key: reconcile                          # fails the run (and alerts) if any check fails
+          depends_on: [{task_key: migrate}]
+          spark_python_task:
+            python_file: ../run_job.py
+            parameters: [recon, --jdbc-secret, legacy/jdbc_url, --catalog, "${var.catalog}.${var.schema}"]
+          environment_key: default
+      email_notifications:
+        on_failure: ["${workspace.current_user.userName}"]
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
+            dependencies: []                           # add the JDBC driver for your legacy database as a library
