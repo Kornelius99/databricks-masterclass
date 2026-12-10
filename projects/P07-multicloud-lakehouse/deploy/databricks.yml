@@ -1,0 +1,53 @@
+# One bundle, three clouds. Same code and job; each target only changes the workspace, the config file and the identity.
+#   databricks bundle deploy -t azure_dev      databricks bundle deploy -t aws_prod      databricks bundle deploy -t gcp_dev
+bundle:
+  name: fleet-multicloud
+
+include:
+  - resources/*.yml
+
+sync:
+  paths:
+    - ../src
+    - ../config
+    - .
+
+variables:
+  fleet_env:
+    description: Which config/<env>.yml the job reads
+  node_type:
+    description: Worker type for the replication job cluster (differs per cloud)
+
+targets:
+  azure_dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-1111111111111111.11.azuredatabricks.net     # from terraform output workspace_url
+    variables:
+      fleet_env: azure
+      node_type: Standard_D4ds_v5
+
+  gcp_dev:
+    mode: development
+    workspace:
+      host: https://2222222222222222.2.gcp.databricks.com
+    variables:
+      fleet_env: gcp
+      node_type: n2-standard-4
+
+  aws_prod:
+    mode: production
+    workspace:
+      host: https://dbc-33333333-3333.cloud.databricks.com
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: 00000000-0000-0000-0000-000000000000    # terraform output jobs_service_principal
+    permissions:
+      - group_name: data-engineers
+        level: CAN_MANAGE
+      - group_name: analysts
+        level: CAN_VIEW
+    variables:
+      fleet_env: aws
+      node_type: m6gd.xlarge

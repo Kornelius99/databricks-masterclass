@@ -1,0 +1,12 @@
+# Laptop / CI. ${FLEET_ROOT} comes from the environment (tests use a temp folder).
+cloud: local
+region: local
+data_residency: [local]
+landing: ${FLEET_ROOT}/landing
+storage_root: ${FLEET_ROOT}/primary
+catalog: null                      # null = Delta folders under storage_root
+secret_scope: null
+dr:
+  region: local
+  storage_root: ${FLEET_ROOT}/secondary
+  catalog: null

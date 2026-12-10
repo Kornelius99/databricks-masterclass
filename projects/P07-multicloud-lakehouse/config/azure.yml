@@ -1,0 +1,11 @@
+cloud: azure
+region: uaenorth
+data_residency: [uaenorth, uaecentral]          # telemetry must stay in the UAE
+landing: abfss://landing@stfleetdevuaen.dfs.core.windows.net/telemetry
+storage_root: abfss://lakehouse@stfleetdevuaen.dfs.core.windows.net/fleet
+catalog: fleet_dev.telemetry
+secret_scope: fleet-kv                          # Azure Key Vault-backed scope
+dr:
+  region: uaecentral
+  storage_root: abfss://lakehouse@stfleetdruaec.dfs.core.windows.net/fleet
+  catalog: fleet_dr.telemetry

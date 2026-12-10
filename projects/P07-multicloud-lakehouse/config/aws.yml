@@ -1,0 +1,11 @@
+cloud: aws
+region: me-central-1
+data_residency: [me-central-1, me-south-1]
+landing: s3://fleet-prod-landing-mec1/telemetry
+storage_root: s3://fleet-prod-lakehouse-mec1/fleet
+catalog: fleet_prod.telemetry
+secret_scope: fleet                             # Databricks-backed scope; values from AWS Secrets Manager at deploy time
+dr:
+  region: me-south-1
+  storage_root: s3://fleet-prod-lakehouse-mes1/fleet
+  catalog: fleet_dr.telemetry

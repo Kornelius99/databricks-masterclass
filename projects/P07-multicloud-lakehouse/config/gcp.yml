@@ -1,0 +1,11 @@
+cloud: gcp
+region: me-central2
+data_residency: [me-central2, me-central1]
+landing: gs://fleet-dev-landing-mec2/telemetry
+storage_root: gs://fleet-dev-lakehouse-mec2/fleet
+catalog: fleet_dev.telemetry
+secret_scope: fleet
+dr:
+  region: me-central1
+  storage_root: gs://fleet-dev-lakehouse-mec1/fleet
+  catalog: fleet_dr.telemetry

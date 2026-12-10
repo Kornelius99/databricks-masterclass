@@ -1,0 +1,33 @@
+resources:
+  jobs:
+    fleet_hourly:
+      name: fleet-telemetry-hourly-${var.fleet_env}
+      schedule:
+        quartz_cron_expression: "0 5 * ? * *"       # 5 minutes past every hour
+        timezone_id: UTC
+        pause_status: PAUSED
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: medallion
+          spark_python_task:
+            python_file: ../run_job.py
+            parameters: [pipeline, --env, "${var.fleet_env}"]
+          environment_key: default
+        - task_key: replicate_to_dr                  # serverless can't reach another region's storage in every setup,
+          depends_on: [{task_key: medallion}]        # so DR copy runs on a small job cluster with the right identity
+          spark_python_task:
+            python_file: ../run_job.py
+            parameters: [replicate, --env, "${var.fleet_env}"]
+          job_cluster_key: dr
+      job_clusters:
+        - job_cluster_key: dr
+          new_cluster:
+            spark_version: 16.4.x-scala2.12
+            node_type_id: ${var.node_type}
+            num_workers: 1
+            data_security_mode: SINGLE_USER
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
+            dependencies: [pyyaml]
