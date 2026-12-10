@@ -1,0 +1,23 @@
+resources:
+  jobs:
+    orders_stream:
+      name: ecommerce-orders-stream
+      # availableNow + a short schedule = near real time at batch cost. For always-on, use `continuous:` instead of `schedule:`
+      # and change the trigger in pipeline.py to processingTime="30 seconds".
+      schedule:
+        quartz_cron_expression: "0 0/5 * ? * *"   # every 5 minutes
+        timezone_id: UTC
+        pause_status: PAUSED
+      max_concurrent_runs: 1                        # two runs on one checkpoint would fail; this prevents it
+      tasks:
+        - task_key: bronze_silver_live
+          spark_python_task:
+            python_file: ../run_job.py
+            parameters: [--landing, "/Volumes/${var.catalog}/${var.schema}/landing/events",
+                         --checkpoints, "/Volumes/${var.catalog}/${var.schema}/checkpoints",
+                         --catalog, "${var.catalog}.${var.schema}"]
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
