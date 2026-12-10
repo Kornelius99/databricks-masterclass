@@ -1,0 +1,19 @@
+resources:
+  jobs:
+    commission_weekly:
+      name: telecom-commission-weekly
+      schedule:
+        quartz_cron_expression: "0 0 7 ? * MON"   # Mondays 07:00 UTC, after the weekend batch lands
+        timezone_id: UTC
+        pause_status: PAUSED
+      max_concurrent_runs: 1                       # SCD2 and MERGE must never run twice at once
+      tasks:
+        - task_key: ingest_and_commission
+          spark_python_task:
+            python_file: ../run_job.py
+            parameters: [--landing, "/Volumes/${var.catalog}/${var.schema}/landing", --catalog, "${var.catalog}.${var.schema}"]
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
