@@ -1,0 +1,3 @@
+scikit-learn>=1.5
+mlflow>=3.0
+pandas>=2.2

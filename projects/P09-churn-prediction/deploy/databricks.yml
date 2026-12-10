@@ -1,0 +1,31 @@
+# Monthly churn job. databricks bundle deploy -t dev && databricks bundle run churn_monthly -t dev
+bundle:
+  name: churn-prediction
+
+include:
+  - resources/*.yml
+
+sync:
+  paths:
+    - ../src
+    - .
+
+variables:
+  catalog_schema:
+    default: workspace.churn
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://your-workspace.cloud.databricks.com
+  prod:
+    mode: production
+    workspace:
+      host: https://your-workspace.cloud.databricks.com
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: 00000000-0000-0000-0000-000000000000   # churn-job-sp: the only identity that promotes models
+    variables:
+      catalog_schema: prod.churn
