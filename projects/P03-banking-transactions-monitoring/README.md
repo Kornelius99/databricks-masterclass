@@ -53,7 +53,7 @@ flowchart LR
 
 ## Run it locally
 ```bash
-pip install -r ../../requirements.txt
+pip install -r ../../requirements.txt -r requirements.txt
 export PYTHONPATH=src
 python -m banking.generate --landing landing --days 10
 python -m banking.pipeline --landing landing --root lakehouse --through 2026-11-04   # first 3 days
