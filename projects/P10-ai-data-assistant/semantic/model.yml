@@ -1,0 +1,83 @@
+# Certified business definitions. The assistant can only answer with what is defined here.
+# Owned by the analytics team; changed by pull request; every answer cites the definition it used.
+
+tables:
+  f: {name: fact_order_lines, grain: one row per order line}
+  p: {name: dim_product, join: "f.product_id = p.product_id"}
+  s: {name: dim_store, join: "f.store_id = s.store_id"}
+  c: {name: dim_customer, join: "f.customer_id = c.customer_id"}
+
+time_column: f.order_date
+
+metrics:
+  revenue:
+    description: Net revenue of completed orders, after discount. Cancelled and returned orders excluded.
+    sql: "ROUND(SUM(CASE WHEN f.status = 'completed' THEN f.quantity * f.unit_price * (1 - f.discount) END), 2)"
+    synonyms: [revenue, sales, net sales, turnover, takings]
+    owner: finance
+    format: money
+  orders:
+    description: Number of completed orders (an order has several lines).
+    sql: "COUNT(DISTINCT CASE WHEN f.status = 'completed' THEN f.order_id END)"
+    synonyms: [orders, number of orders, order count, how many orders]
+    owner: finance
+    format: count
+  units:
+    description: Units sold on completed orders.
+    sql: "SUM(CASE WHEN f.status = 'completed' THEN f.quantity END)"
+    synonyms: [units, units sold, quantity, best selling, best-selling, items sold]
+    owner: operations
+    format: count
+  aov:
+    description: Average order value = revenue / orders.
+    sql: "ROUND(SUM(CASE WHEN f.status = 'completed' THEN f.quantity * f.unit_price * (1 - f.discount) END) / NULLIF(COUNT(DISTINCT CASE WHEN f.status = 'completed' THEN f.order_id END), 0), 2)"
+    synonyms: [average order value, aov, basket size, average basket]
+    owner: finance
+    format: money
+  customers:
+    description: Distinct customers with at least one completed order.
+    sql: "COUNT(DISTINCT CASE WHEN f.status = 'completed' THEN f.customer_id END)"
+    synonyms: [active customers, customers, buyers, shoppers]
+    owner: crm
+    format: count
+  returned_orders:
+    description: Number of returned orders.
+    sql: "COUNT(DISTINCT CASE WHEN f.status = 'returned' THEN f.order_id END)"
+    synonyms: [returns, returned orders]
+    owner: operations
+    format: count
+  return_rate:
+    description: Returned orders / (completed + returned orders). Cancelled orders never shipped and are excluded.
+    sql: "ROUND(COUNT(DISTINCT CASE WHEN f.status = 'returned' THEN f.order_id END) / NULLIF(COUNT(DISTINCT CASE WHEN f.status IN ('completed', 'returned') THEN f.order_id END), 0), 4)"
+    synonyms: [return rate, rate of returns, returns rate]
+    owner: operations
+    format: percent
+
+dimensions:
+  month:    {sql: "date_format(f.order_date, 'yyyy-MM')", synonyms: [month, monthly, per month]}
+  quarter:  {sql: "concat(year(f.order_date), '-Q', quarter(f.order_date))", synonyms: [quarter, quarterly]}
+  year:     {sql: "year(f.order_date)", synonyms: [year, yearly, annual]}
+  region:   {sql: s.region, synonyms: [region, regions], filterable: true}
+  city:     {sql: s.city, synonyms: [city, cities, town], filterable: true}
+  store:    {sql: s.store_name, synonyms: [store, stores, shop, shops]}
+  channel:  {sql: f.channel, synonyms: [channel, channels], filterable: true}
+  category: {sql: p.category, synonyms: [category, categories], filterable: true}
+  brand:    {sql: p.brand, synonyms: [brand, brands], filterable: true}
+  product:  {sql: p.product_name, synonyms: [product, products, item]}
+  segment:  {sql: c.segment, synonyms: [customer segment, segment, segments, customer type], filterable: true}
+
+# Columns no answer may contain, and words that mean someone is asking for them.
+pii:
+  columns: [c.full_name, c.email, c.customer_id, f.customer_id]
+  words: [email, emails, e-mail, phone, address, full name, personal data, personal details, contact details, date of birth]
+  # a person word together with an identity word is also a request for personal data ("customers ... names")
+  person_words: [customer, customers, buyer, buyers, shopper, shoppers]
+  identity_words: [name, names, who, list, id, ids, identify]
+
+unsupported:      # asked often, not defined (yet): say so instead of guessing
+  profit: Profit needs product costs, which are not in the warehouse yet.
+  margin: Margin needs product costs, which are not in the warehouse yet.
+  forecast: The assistant reports history; forecasts come from the planning team.
+  target: Sales targets are not in the warehouse.
+
+limits: {default_rows: 100, max_rows: 1000, default_top: 10}

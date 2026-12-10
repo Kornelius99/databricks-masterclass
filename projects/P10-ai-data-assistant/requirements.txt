@@ -1,0 +1,3 @@
+pyyaml>=6
+sqlglot>=25
+anthropic>=1.0   # only for the Claude planner
