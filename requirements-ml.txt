@@ -1,0 +1,8 @@
+# Extra packages for the MLflow lesson (D03)
+-r requirements.txt
+mlflow-skinny>=3.0
+scikit-learn>=1.5
+pandas>=2.2
+skops
+alembic
+sqlalchemy

@@ -15,7 +15,7 @@ The tests in `tests/` re-run each lesson on Apache Spark and check that the resu
 | Part | What | Status |
 |---|---|---|
 | Prerequisites | P01 to P10: SQL, Python, data modelling, ETL, big data, cloud, Git, file formats | P01 available |
-| Core masterclass | Days 1 to 30: Spark, Delta Lake, pipelines, Unity Catalog, streaming, clouds, AI, architecture | Coming |
+| Core masterclass | Days 1 to 30: Spark, Delta Lake, pipelines, Unity Catalog, streaming, clouds, AI, architecture | D01 to D03 available |
 | Projects | 10 end-to-end builds, beginner to architect | Specs ready |
 
 Want it all in one video? See the [full course](docs/full-course.md).
@@ -26,6 +26,9 @@ Full plan: [docs/curriculum.md](docs/curriculum.md) · Projects: [docs/projects.
 | # | Lesson | Video | Files |
 |---|---|---|---|
 | P01 | SQL foundations for data engineers | _link added on release_ | [prerequisites/P01-sql-foundations](prerequisites/P01-sql-foundations) |
+| D01 | The Databricks platform, explained | in the [full course](docs/full-course.md) | [part1-learn/M04-databricks-platform/D01-platform](part1-learn/M04-databricks-platform/D01-platform) |
+| D02 | One lakehouse on Azure, AWS and GCP | in the [full course](docs/full-course.md) | [part1-learn/M04-databricks-platform/D02-three-clouds](part1-learn/M04-databricks-platform/D02-three-clouds) |
+| D03 | MLflow for data engineers | in the [full course](docs/full-course.md) | [part1-learn/M07-security-and-mlflow/D03-mlflow](part1-learn/M07-security-and-mlflow/D03-mlflow) |
 
 ## Each lesson folder contains
 - `README.md`: notes, key ideas, the traps, interview questions and homework
@@ -33,9 +36,12 @@ Full plan: [docs/curriculum.md](docs/curriculum.md) · Projects: [docs/projects.
 - `02_lesson.sql`: every query from the video, in order
 - `notebook.py`: the same lesson as a Databricks notebook (Workspace > Import)
 
+The D lessons in `part1-learn/` mix SQL and Python, so each has one `lesson.py` instead: run it with
+`python lesson.py`, or paste it into a Databricks notebook (delete the local Spark block; `spark` already exists there).
+
 ## Run the checks locally
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-ml.txt   # or requirements.txt to skip the MLflow lesson
 pytest -q tests
 ```
 Needs Java 17 or newer, because PySpark runs on the JVM.
