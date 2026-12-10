@@ -1,3 +1,4 @@
 scikit-learn>=1.5
 mlflow>=3.0
 pandas>=2.2
+pyarrow>=18   # mlflow.pyfunc.spark_udf

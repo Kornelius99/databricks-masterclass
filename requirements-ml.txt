@@ -6,3 +6,4 @@ pandas>=2.2
 skops
 alembic
 sqlalchemy
+pyarrow>=18   # mlflow.pyfunc.spark_udf
