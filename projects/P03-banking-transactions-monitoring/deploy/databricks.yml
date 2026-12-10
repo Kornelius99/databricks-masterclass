@@ -1,0 +1,28 @@
+# Databricks Asset Bundle. From this folder:  databricks bundle deploy -t dev  then  databricks bundle run banking_daily -t dev
+bundle:
+  name: banking-transactions-monitoring
+
+include:
+  - resources/*.yml
+
+sync:
+  paths:
+    - ../src
+    - .
+
+variables:
+  catalog:
+    description: Unity Catalog catalog
+    default: workspace
+  schema:
+    description: Schema for all banking tables
+    default: banking
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
+    variables:
+      schema: banking_prod

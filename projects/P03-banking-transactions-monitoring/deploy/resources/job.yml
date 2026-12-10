@@ -1,0 +1,21 @@
+resources:
+  jobs:
+    banking_daily:
+      name: banking-transactions-daily
+      schedule:
+        quartz_cron_expression: "0 30 6 ? * *"     # 06:30 UTC daily, after the payments hub and core balance files land
+        timezone_id: UTC
+        pause_status: PAUSED
+      max_concurrent_runs: 1                         # MERGE + balance rewrite must never overlap
+      email_notifications:
+        on_failure: ["${workspace.current_user.userName}"]   # a ReconciliationError stops the run and tells someone
+      tasks:
+        - task_key: ingest_balance_alert_reconcile
+          spark_python_task:
+            python_file: ../run_job.py
+            parameters: [--landing, "/Volumes/${var.catalog}/${var.schema}/landing", --catalog, "${var.catalog}.${var.schema}"]
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
