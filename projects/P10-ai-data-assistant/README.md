@@ -67,7 +67,7 @@ Data: 20,000 orders / 49,704 lines over Jan 2025–Nov 2026; 7% cancelled, 5% re
 ## Run it
 
 ```bash
-pip install pyspark==4.1.* delta-spark==4.* pyyaml sqlglot
+pip install pyspark==4.1.* delta-spark==4.* -r requirements.txt
 cd projects/P10-ai-data-assistant && python -m pytest
 ```
 

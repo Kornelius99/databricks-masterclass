@@ -1,0 +1,2 @@
+# on top of ../../requirements.txt
+pandas>=2.2   # DataFrame.toPandas in the reconciliation report
