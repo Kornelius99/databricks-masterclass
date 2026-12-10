@@ -1,0 +1,28 @@
+# Databricks Asset Bundle. From this folder:  databricks bundle deploy -t dev  then  databricks bundle run retail_daily -t dev
+bundle:
+  name: retail-sales-lakehouse
+
+include:
+  - resources/*.yml
+
+sync:
+  paths:
+    - ../src
+    - .
+
+variables:
+  catalog:
+    description: Unity Catalog catalog
+    default: workspace
+  schema:
+    description: Schema for all retail tables
+    default: retail
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
+    variables:
+      schema: retail_prod

@@ -1,0 +1,24 @@
+resources:
+  jobs:
+    retail_daily:
+      name: retail-sales-daily
+      schedule:
+        quartz_cron_expression: "0 30 6 * * ?"   # 06:30 UTC, after the shops' files land
+        timezone_id: UTC
+        pause_status: PAUSED                     # unpause when you are ready
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: medallion_pipeline
+          spark_python_task:
+            python_file: ../run_job.py
+            parameters:
+              - --landing
+              - /Volumes/${var.catalog}/${var.schema}/landing
+              - --catalog
+              - ${var.catalog}.${var.schema}
+          environment_key: default
+          max_retries: 1
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
