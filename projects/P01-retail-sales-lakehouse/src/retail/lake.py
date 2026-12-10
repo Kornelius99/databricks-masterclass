@@ -21,6 +21,7 @@ def get_spark(app: str = "retail-lakehouse") -> SparkSession:
                .config("spark.ui.enabled", "false")
                .config("spark.ui.showConsoleProgress", "false")
                .config("spark.databricks.delta.snapshotPartitions", "2")
+               .config("spark.sql.sources.parallelPartitionDiscovery.parallelism", "4")   # VACUUM lists files with this many tasks
                .config("spark.sql.session.timeZone", "UTC")
                .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
                .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog"))

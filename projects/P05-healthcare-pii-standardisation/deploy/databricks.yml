@@ -1,0 +1,28 @@
+# Databricks Asset Bundle. From this folder:  databricks bundle deploy -t dev  then  databricks bundle run health_nightly -t dev
+bundle:
+  name: healthcare-pii-standardisation
+
+include:
+  - resources/*.yml
+
+sync:
+  paths:
+    - ../src
+    - .
+
+variables:
+  catalog:
+    description: Unity Catalog catalog
+    default: workspace
+  schema:
+    description: Schema for all healthcare tables
+    default: health
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
+    variables:
+      schema: health_prod
