@@ -18,7 +18,7 @@ The tests in `tests/` re-run each lesson on Apache Spark and check that the resu
 | Core masterclass | Days 1 to 30: Spark, Delta Lake, pipelines, Unity Catalog, streaming, clouds, AI, architecture | D01 to D03 available |
 | Projects | 10 end-to-end builds, beginner to architect | Specs ready |
 
-Want it all in one video? See the [full course](docs/full-course.md).
+Want it all in one video? Watch the **[full course on YouTube](https://www.youtube.com/watch?v=7xb9Ll8W7KU)** (5 hours) and follow along with the [course map](docs/full-course.md).
 
 Full plan: [docs/curriculum.md](docs/curriculum.md) · Projects: [docs/projects.md](docs/projects.md) · Skills by job level: [docs/skills-matrix.md](docs/skills-matrix.md)
 

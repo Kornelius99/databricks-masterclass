@@ -1,6 +1,6 @@
 # Full course: what's inside
 
-The **Databricks Masterclass full course** is one long video (about 5 hours 30 minutes) in two parts:
+The **[Databricks Masterclass full course](https://www.youtube.com/watch?v=7xb9Ll8W7KU)** is one long video (about 5 hours 30 minutes) in two parts:
 
 - **Part 1 · Learn**: SQL, Python, PySpark, the Databricks platform on Azure, AWS and GCP, performance,
   Delta Lake, streaming, security, MLflow and a final project.
