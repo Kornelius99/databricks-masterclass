@@ -37,6 +37,12 @@ def _history(lake):
     lake.write(df, "audit_access_log", mode="append")
 
 
+class _BusinessHoursReader(access.SecureReader):
+    """Reads in tests happen at a fixed weekday 11:00, so the off-hours anomaly rule never depends on when the suite runs."""
+    def read(self, user, table, purpose="unspecified", at=None):
+        return super().read(user, table, purpose, at or datetime(2026, 12, 10, 11, 0))
+
+
 @pytest.fixture(scope="session")
 def built(tmp_path_factory):
     base = tmp_path_factory.mktemp("gov")
@@ -45,4 +51,4 @@ def built(tmp_path_factory):
     pipeline.run(lake, str(base / "landing"))
     p = policy.load(POLICY)
     _history(lake)
-    return {"lake": lake, "p": p, "truth": truth, "reader": access.SecureReader(lake, p)}
+    return {"lake": lake, "p": p, "truth": truth, "reader": _BusinessHoursReader(lake, p)}
