@@ -65,5 +65,10 @@ pytest -q tests
 ```
 Needs Java 17 or newer, because PySpark runs on the JVM.
 
+## Practice datasets
+
+- [ShopFlow](datasets/shopflow/): the e-commerce database from the 5-hour SQL Full Course.
+  One script builds it, so you get the same data as the video.
+
 ## Licence
 MIT. Use it, share it, teach with it.
