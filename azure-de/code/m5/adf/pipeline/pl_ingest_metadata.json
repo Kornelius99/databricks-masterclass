@@ -1,0 +1,24 @@
+{
+  "name": "pl_ingest_metadata",
+  "properties": {
+    "parameters": { "run_date": { "type": "string" } },
+    "activities": [
+      { "name": "lookup_control", "type": "Lookup",
+        "typeProperties": { "firstRowOnly": false,
+          "source": { "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT * FROM ingest_control WHERE enabled = 1 ORDER BY priority" },
+          "dataset": { "referenceName": "ds_control_sql", "type": "DatasetReference" } } },
+      { "name": "for_each_table", "type": "ForEach",
+        "dependsOn": [{ "activity": "lookup_control", "dependencyConditions": ["Succeeded"] }],
+        "typeProperties": {
+          "items": { "value": "@activity('lookup_control').output.value", "type": "Expression" },
+          "isSequential": false, "batchCount": 4,
+          "activities": [ { "name": "exec_load_one_table", "type": "ExecutePipeline",
+            "typeProperties": { "pipeline": { "referenceName": "pl_load_one_table", "type": "PipelineReference" },
+              "waitOnCompletion": true,
+              "parameters": { "table": "@item().table_name", "load_type": "@item().load_type",
+                              "watermark_col": "@item().watermark_col", "last_watermark": "@item().last_watermark",
+                              "run_date": "@pipeline().parameters.run_date" } } } ] } }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "pl_copy_trips_daily",
+  "properties": {
+    "parameters": { "run_date": { "type": "string" }, "source_table": { "type": "string", "defaultValue": "trips" } },
+    "activities": [
+      {
+        "name": "copy_trips_day",
+        "type": "Copy",
+        "policy": { "timeout": "0.02:00:00", "retry": 3, "retryIntervalInSeconds": 120 },
+        "inputs":  [{ "referenceName": "ds_sqlserver_table", "type": "DatasetReference",
+                      "parameters": { "table": "@pipeline().parameters.source_table" } }],
+        "outputs": [{ "referenceName": "ds_landing_csv", "type": "DatasetReference",
+                      "parameters": {
+                        "folder": "sqlserver/@{pipeline().parameters.source_table}/ingest_date=@{pipeline().parameters.run_date}",
+                        "file": "@{pipeline().parameters.source_table}.csv" } }],
+        "typeProperties": {
+          "source": { "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT * FROM dbo.@{pipeline().parameters.source_table} WHERE requested_at >= '@{pipeline().parameters.run_date}' AND requested_at < '@{addDays(pipeline().parameters.run_date, 1, 'yyyy-MM-dd')}'" },
+          "sink": { "type": "DelimitedTextSink" }
+        }
+      }
+    ]
+  }
+}

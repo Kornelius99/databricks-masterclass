@@ -1,0 +1,1 @@
+{"name": "ls_sql_control", "properties": {"type": "AzureSqlDatabase", "typeProperties": {"connectionString": "Server=tcp:sql-rideflow-ctl-dev.database.windows.net;Database=etl_control;"}}}

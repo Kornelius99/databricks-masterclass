@@ -1,0 +1,18 @@
+bundle:
+  name: rideflow
+include: [resources/*.yml]
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace: {host: https://adb-dev.azuredatabricks.net}
+  test:
+    workspace: {host: https://adb-test.azuredatabricks.net}
+    variables: {catalog: test}
+  prod:
+    mode: production
+    workspace: {host: https://adb-prod.azuredatabricks.net}
+    variables: {catalog: prod}
+    run_as: {service_principal_name: sp-rideflow-prod}
+variables:
+  catalog: {default: dev}

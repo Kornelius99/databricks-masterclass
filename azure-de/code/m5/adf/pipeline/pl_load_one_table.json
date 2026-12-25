@@ -1,0 +1,25 @@
+{
+  "name": "pl_load_one_table",
+  "properties": {
+    "parameters": { "table": {"type": "string"}, "load_type": {"type": "string"}, "watermark_col": {"type": "string"},
+                    "last_watermark": {"type": "string"}, "run_date": {"type": "string"} },
+    "activities": [
+      { "name": "copy_table", "type": "Copy", "policy": { "retry": 3, "retryIntervalInSeconds": 120 },
+        "typeProperties": { "source": { "type": "SqlServerSource" }, "sink": { "type": "DelimitedTextSink" } } },
+      { "name": "log_failure", "type": "SqlServerStoredProcedure",
+        "dependsOn": [{ "activity": "copy_table", "dependencyConditions": ["Failed"] }],
+        "typeProperties": { "storedProcedureName": "etl.log_failure",
+          "storedProcedureParameters": {
+            "table_name": { "value": "@pipeline().parameters.table" },
+            "run_id":     { "value": "@pipeline().RunId" },
+            "error":      { "value": "@activity('copy_table').error.message" } } } },
+      { "name": "fail_on_purpose", "type": "Fail",
+        "dependsOn": [{ "activity": "log_failure", "dependencyConditions": ["Completed"] }],
+        "typeProperties": { "message": "@concat('Load failed: ', pipeline().parameters.table)",
+                            "errorCode": "INGEST_FAILED" } },
+      { "name": "update_watermark", "type": "SqlServerStoredProcedure",
+        "dependsOn": [{ "activity": "copy_table", "dependencyConditions": ["Succeeded"] }],
+        "typeProperties": { "storedProcedureName": "etl.set_watermark" } }
+    ]
+  }
+}

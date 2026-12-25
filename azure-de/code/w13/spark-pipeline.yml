@@ -1,0 +1,5 @@
+name: rideflow_trips
+storage: file:///var/tmp/w13_run/pipeline-storage
+libraries:
+  - glob:
+      include: transformations/**

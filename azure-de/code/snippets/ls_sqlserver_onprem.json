@@ -1,0 +1,16 @@
+{
+  "name": "ls_sqlserver_rideflow_onprem",
+  "properties": {
+    "type": "SqlServer",
+    "connectVia": { "referenceName": "ir-selfhosted-dc1", "type": "IntegrationRuntimeReference" },
+    "typeProperties": {
+      "connectionString": "Data Source=sql-ops-01;Initial Catalog=RideOps;Encrypt=True;",
+      "userName": "svc_adf_reader",
+      "password": {
+        "type": "AzureKeyVaultSecret",
+        "store": { "referenceName": "ls_keyvault", "type": "LinkedServiceReference" },
+        "secretName": "sqlserver-rideops-password"
+      }
+    }
+  }
+}

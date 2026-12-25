@@ -1,0 +1,10 @@
+{
+  "name": "ls_adls_lake",
+  "properties": {
+    "type": "AzureBlobFS",
+    "typeProperties": {
+      "url": "https://stlakerideflowdev.dfs.core.windows.net/"
+    },
+    "description": "No key, no secret: the factory's managed identity has Storage Blob Data Contributor on landing"
+  }
+}

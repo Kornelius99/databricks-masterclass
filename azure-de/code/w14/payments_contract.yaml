@@ -1,0 +1,13 @@
+contract: payments.captured
+version: 1.2.0
+owner: payments-team (producer) · data-platform (consumer)
+schema:
+  payment_id:   {type: VARCHAR, required: true, unique: true}
+  trip_id:      {type: VARCHAR, required: true}
+  amount_pence: {type: BIGINT,  required: true, min: 0}
+  currency:     {type: VARCHAR, required: true, allowed: [GBP]}
+  status:       {type: VARCHAR, required: true, allowed: [captured, refunded, failed]}
+  event_time:   {type: TIMESTAMP, required: true}
+sla:
+  freshness_hours: 2
+  min_rows_per_day: 1000
