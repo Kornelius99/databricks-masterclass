@@ -74,5 +74,9 @@ Needs Java 17 or newer, because PySpark runs on the JVM.
 
 - [full-course-labs](full-course-labs/): 18 live-code labs on ShopFlow (SQL, Python, PySpark, Delta Lake, streaming, PII, medallion, SCD2, CDC, star schema, testing, incidents, interview drill).
 
+## Databricks for Data Engineering: run the labs in Databricks
+
+[`databricks-course/`](databricks-course/) holds the RideFlow data generator (`rf.py`) and the steps to follow every lab of the Databricks course in Databricks Free Edition: a Git folder, a notebook on serverless compute, and a Unity Catalog volume for files.
+
 ## Licence
 MIT. Use it, share it, teach with it.
