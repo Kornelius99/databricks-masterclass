@@ -34,3 +34,10 @@ can query `customers`, `orders` and the rest directly.
 3. Write your queries in the right panel, starting with `SET search_path TO shop;`.
 
 Requires PostgreSQL 13 or newer. All names, emails and orders are made up.
+
+## Option 3: CSV files (used by the hands-on labs)
+
+The [`csv`](csv) folder has the same ShopFlow tables as CSV files, ready for Spark, pandas or any database:
+`customers.csv`, `products.csv`, `orders.csv`, `order_items.csv` and `web_events.csv`, plus the practice files
+`messy_customers.csv` (dirty import), `web_events.jsonl` (nested JSON, with two corrupt lines on purpose) and
+`api_orders_page1.json` (one API page). The code for every lab is in [`../../full-course-labs`](../../full-course-labs).

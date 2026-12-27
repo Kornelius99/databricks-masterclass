@@ -67,7 +67,11 @@ Needs Java 17 or newer, because PySpark runs on the JVM.
 
 ## Practice datasets
 
-- [ShopFlow](datasets/shopflow/): the e-commerce database from the 5-hour SQL Full Course.
+- [ShopFlow](datasets/shopflow/): the e-commerce database from the 5-hour SQL Full Course. Also available as [CSV files](datasets/shopflow/csv/).
+
+## Hands-on labs for the Data Engineering Full Course
+
+- [full-course-labs](full-course-labs/): 18 live-code labs on ShopFlow (SQL, Python, PySpark, Delta Lake, streaming, PII, medallion, SCD2, CDC, star schema, testing, incidents, interview drill).
   One script builds it, so you get the same data as the video.
 
 ## Licence

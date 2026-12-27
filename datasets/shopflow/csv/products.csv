@@ -1,0 +1,16 @@
+product_id,product_name,category,unit_price,unit_cost
+2,Mechanical Keyboard,Electronics,89.00,45.00
+3,"27"" Monitor",Electronics,279.00,190.00
+4,USB-C Hub,Electronics,39.00,14.00
+5,Noise-Cancel Headphones,Electronics,199.00,120.00
+6,Desk Lamp,Home,34.00,12.00
+7,Ergonomic Chair,Home,349.00,210.00
+8,Standing Desk,Home,499.00,320.00
+9,Coffee Beans 1kg,Grocery,22.00,9.00
+10,Green Tea Box,Grocery,12.00,4.00
+11,SQL Pocket Guide,Books,29.00,8.00
+12,Data Engineering Book,Books,55.00,18.00
+13,Statistics Book,Books,48.00,15.00
+14,Water Bottle,Sports,18.00,5.00
+15,Yoga Mat,Sports,42.00,16.00
+1,Wireless Mouse,Electronics,25.00,11.00
