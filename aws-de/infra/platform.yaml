@@ -1,0 +1,57 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: ParcelFlow data platform (course). Deployed on the local emulator in lab 14.
+Parameters:
+  Env: {Type: String, AllowedValues: [dev, prod], Default: dev}
+Conditions:
+  IsProd: !Equals [!Ref Env, prod]
+Resources:
+  Lake:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "parcelflow-lake-${Env}-${AWS::AccountId}"
+      VersioningConfiguration: {Status: Enabled}
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      Tags: [{Key: project, Value: parcelflow}, {Key: env, Value: !Ref Env}]
+  Control:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "etl_control_${Env}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: pk, AttributeType: S}]
+      KeySchema: [{AttributeName: pk, KeyType: HASH}]
+  LandedDlq:
+    Type: AWS::SQS::Queue
+    Properties: {QueueName: !Sub "parcels-landed-dlq-${Env}", MessageRetentionPeriod: 1209600}
+  Landed:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "parcels-landed-${Env}"
+      VisibilityTimeout: 360
+      RedrivePolicy: {deadLetterTargetArn: !GetAtt LandedDlq.Arn, maxReceiveCount: 3}
+  Scans:
+    Type: AWS::Kinesis::Stream
+    Properties:
+      Name: !Sub "scans-${Env}"
+      ShardCount: !If [IsProd, 4, 1]
+      RetentionPeriodHours: !If [IsProd, 168, 24]
+  GlueRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: glue.amazonaws.com}, Action: "sts:AssumeRole"}]
+      Policies:
+        - PolicyName: lake
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Lake.Arn}
+              - {Effect: Allow, Action: "s3:GetObject", Resource: [!Sub "${Lake.Arn}/bronze/*", !Sub "${Lake.Arn}/scripts/*", !Sub "${Lake.Arn}/silver/*"]}
+              - {Effect: Allow, Action: ["s3:PutObject", "s3:DeleteObject"], Resource: [!Sub "${Lake.Arn}/silver/*", !Sub "${Lake.Arn}/quarantine/*"]}
+Outputs:
+  LakeName: {Value: !Ref Lake}
+  LandedQueue: {Value: !Ref Landed}

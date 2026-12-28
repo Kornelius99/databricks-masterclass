@@ -1,0 +1,35 @@
+{
+  "Comment": "ParcelFlow daily check: publish the day if the numbers reconcile, otherwise alert a person",
+  "StartAt": "ReadRunResult",
+  "States": {
+    "ReadRunResult": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:getItem",
+      "Parameters": {"TableName": "pipeline_runs", "Key": {"pk": {"S.$": "$.day"}}},
+      "ResultPath": "$.run",
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 1, "MaxAttempts": 2, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Alert"}],
+      "Next": "DoesItReconcile"
+    },
+    "DoesItReconcile": {
+      "Type": "Choice",
+      "Choices": [{"And": [
+        {"Variable": "$.run.Item.status.S", "IsPresent": true},
+        {"Variable": "$.run.Item.status.S", "StringEquals": "RECONCILED"}], "Next": "Publish"}],
+      "Default": "Alert"
+    },
+    "Publish": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {"TableName": "published_days", "Item": {"pk": {"S.$": "$.day"}}},
+      "End": true
+    },
+    "Alert": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sqs:sendMessage",
+      "Parameters": {"QueueUrl.$": "$.alert_queue", "MessageBody.$": "States.Format('Day {} was not published', $.day)"},
+      "Next": "NotPublished"
+    },
+    "NotPublished": {"Type": "Fail", "Error": "DayNotPublished", "Cause": "The run is missing or does not reconcile"}
+  }
+}

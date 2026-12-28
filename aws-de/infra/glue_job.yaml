@@ -1,0 +1,32 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Glue database, job and nightly trigger. Checked with cfn-lint only, because the emulator cannot deploy these from CloudFormation.
+Parameters:
+  LakeName: {Type: String}
+  GlueRoleArn: {Type: String}
+Resources:
+  Silver:
+    Type: AWS::Glue::Database
+    Properties: {CatalogId: !Ref "AWS::AccountId", DatabaseInput: {Name: silver}}
+  SilverParcels:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: silver-parcels
+      Role: !Ref GlueRoleArn
+      GlueVersion: "6.0"
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      Timeout: 30
+      MaxRetries: 1
+      Command: {Name: glueetl, PythonVersion: "3", ScriptLocation: !Sub "s3://${LakeName}/scripts/silver_parcels_job.py"}
+      DefaultArguments:
+        "--source": !Sub "s3://${LakeName}/bronze/parcels"
+        "--target": !Sub "s3://${LakeName}/silver/parcels"
+        "--quarantine": !Sub "s3://${LakeName}/quarantine/parcels"
+  Nightly:
+    Type: AWS::Glue::Trigger
+    Properties:
+      Name: silver-parcels-nightly
+      Type: SCHEDULED
+      Schedule: cron(0 2 * * ? *)
+      StartOnCreation: false
+      Actions: [{JobName: !Ref SilverParcels}]

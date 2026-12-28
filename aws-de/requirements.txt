@@ -1,0 +1,10 @@
+# AWS Data Engineering course (Python 3.11+, Java 17 or newer for the Spark lab)
+boto3>=1.40
+moto[server,cloudformation,stepfunctions,glue]>=5.2
+pyiceberg[glue]>=0.10
+pyarrow>=20
+duckdb>=1.4
+pyspark>=4.1,<4.2
+cfn-lint>=1.40
+requests>=2.31
+pytest>=8
