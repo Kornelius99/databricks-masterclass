@@ -171,7 +171,7 @@ Run the version comparison. **Expected:**
 > Week 1: Databricks and PySpark foundations. Week 2: joins, window functions and Spark SQL. Week 3: Delta Lake and the full medallion lakehouse. Week 4: jobs, performance, and interview preparation.
 > By the end you'll have a complete ShopFlow lakehouse project on your GitHub, something real to show in interviews.
 >
-> **The fee is [₹ price] for India, [$ price] outside India.** The first batch has an early-bird price of [₹ early-bird price] until [date], and seats are limited to [N] so I can answer everyone's questions.
+> **The regular fee is ₹4,999.** For this first batch there's an **early-bird price of ₹3,999** until [early-bird end date], and seats are limited to **30**, so I can answer everyone's questions.
 >
 > If you want to join, fill in the form, link in the description and pinned comment. I'll contact everyone who fills it, with the batch dates and payment details.
 >
