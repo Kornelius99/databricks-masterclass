@@ -1,0 +1,21 @@
+# Microsoft Fabric · Module 9: Security, governance, Git integration, deployment pipelines and tests
+# The code from the video, in the order it is shown.
+
+# ---- CI/CD: test, then deploy with fabric-cicd
+# (shown, not run) Shown in the video, not run.
+# # .github/workflows/deploy.yml (runs when main changes)
+# jobs:
+#   test:
+#     steps:
+#       - run: pip install pyspark pytest && python -m pytest tests/
+#   deploy-test:
+#     needs: test
+#     steps:
+#       - run: pip install fabric-cicd
+#       - run: python deploy.py --environment TEST   # service principal login
+#   deploy-prod:
+#     needs: deploy-test
+#     environment: production                        # manual approval
+#     steps:
+#       - run: python deploy.py --environment PROD
+

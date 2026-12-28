@@ -1,0 +1,14 @@
+shopflow:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: shopflow.duckdb
+      schema: main            # in a real team: dev_<your_name>
+      threads: 4
+
+    prod:
+      type: duckdb
+      path: shopflow.duckdb
+      schema: prod            # production models live here
+      threads: 8

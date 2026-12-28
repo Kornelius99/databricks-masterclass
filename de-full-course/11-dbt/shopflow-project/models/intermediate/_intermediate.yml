@@ -1,0 +1,16 @@
+unit_tests:
+  - name: line_revenue_applies_discount_and_rounds
+    model: int_order_lines
+    given:
+      - input: ref('stg_order_items')
+        rows:
+          - {order_id: 1, line_no: 1, product_id: 7, quantity: 3, discount_pct: 0.10}
+          - {order_id: 1, line_no: 2, product_id: 8, quantity: 1, discount_pct: 0.00}
+      - input: ref('stg_products')
+        rows:
+          - {product_id: 7, category: Books, unit_price: 19.99, unit_cost: 5.00}
+          - {product_id: 8, category: Home, unit_price: 100.00, unit_cost: 60.00}
+    expect:
+      rows:
+        - {order_id: 1, line_no: 1, line_revenue: 53.97, line_cost: 15.00}
+        - {order_id: 1, line_no: 2, line_revenue: 100.00, line_cost: 60.00}

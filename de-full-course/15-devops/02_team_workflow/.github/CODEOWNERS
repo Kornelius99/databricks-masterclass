@@ -1,0 +1,9 @@
+# every change needs a data engineer's review
+*                       @shopflow/data-engineers
+
+# gold models feed finance: the finance analytics team must approve
+/models/gold/           @shopflow/finance-analytics
+
+# CI/CD and infrastructure: platform team
+/.github/workflows/     @shopflow/platform
+/infra/                 @shopflow/platform

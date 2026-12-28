@@ -1,0 +1,60 @@
+-- Snowflake · Module 8: Python with Snowpark (DataFrames, UDFs, stored procedures) and dbt on Snowflake
+-- The code from the video, in the order it is shown.
+
+-- ---- Stored procedures: multi-step jobs
+-- (shown, not run) Shown in the video, not run.
+-- CREATE OR REPLACE PROCEDURE gold.build_daily_reports()
+--   RETURNS STRING
+--   LANGUAGE PYTHON
+--   RUNTIME_VERSION = '3.11'
+--   PACKAGES = ('snowflake-snowpark-python')
+--   HANDLER = 'run'
+--   EXECUTE AS OWNER
+-- AS
+-- $$
+-- def run(session):
+--     n = session.sql("SELECT COUNT(*) AS n FROM shopflow.silver.orders_quarantine "
+--                     "WHERE _quarantined_at > DATEADD(day, -1, CURRENT_TIMESTAMP())").collect()[0]["N"]
+--     if n > 1000:
+--         raise Exception(f"{n} quarantined rows in 24h: stopping gold build")
+--     session.sql("CREATE OR REPLACE TABLE shopflow.gold.daily_sales AS "
+--                 "SELECT * FROM shopflow.gold.v_daily_sales").collect()
+--     return "ok"
+-- $$;
+-- 
+-- CALL gold.build_daily_reports();
+
+-- ---- A dbt incremental model on Snowflake
+-- (shown, not run) Shown in the video, not run.
+-- -- models/silver/silver_orders.sql
+-- {{ config(
+--     materialized = 'incremental',
+--     unique_key   = 'order_id',
+--     incremental_strategy = 'merge',
+--     cluster_by   = ['order_ts::date']
+-- ) }}
+-- 
+-- select order_id, customer_id, upper(trim(status)) as status,
+--        amount, order_ts, updated_at, _loaded_at
+-- from {{ source('raw', 'orders_cdc') }}
+-- {% if is_incremental() %}
+--   where _loaded_at > (select max(_loaded_at) from {{ this }})
+-- {% endif %}
+-- qualify row_number() over (partition by order_id
+--                            order by updated_at desc, _commit_ts desc) = 1;
+
+-- ---- dbt can create dynamic tables too
+-- (shown, not run) Shown in the video, not run.
+-- -- models/gold/gold_product_sales.sql
+-- {{ config(
+--     materialized   = 'dynamic_table',
+--     snowflake_warehouse = 'wh_transform',
+--     target_lag     = '30 minutes',
+--     refresh_mode   = 'INCREMENTAL'
+-- ) }}
+-- 
+-- select event_ts::date as sale_date, sku,
+--        sum(qty) as units, sum(qty * price) as revenue
+-- from {{ ref('silver_order_lines') }}
+-- group by all;
+

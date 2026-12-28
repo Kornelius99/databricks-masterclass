@@ -1,0 +1,62 @@
+-- Snowflake · Module 10: Performance, caching, time travel and cost control, plus the full ShopFlow architecture
+-- The code from the video, in the order it is shown.
+
+-- ---- Write queries that prune
+-- (shown, not run) Shown in the video, not run.
+-- -- ✗ function on the column: harder to prune
+-- SELECT * FROM silver.orders WHERE TO_CHAR(order_ts, 'YYYY-MM') = '2026-12';
+-- 
+-- -- ✓ range on the raw column: prunes on min/max
+-- SELECT order_id, amount
+-- FROM   silver.orders
+-- WHERE  order_ts >= '2026-12-01' AND order_ts < '2027-01-01';
+-- 
+-- -- ✗ SELECT * on a wide table reads every column
+-- -- ✓ select the columns you need: columnar storage reads only those;
+
+-- ---- Clustering keys: for very large tables only
+-- (shown, not run) Multi-terabyte, frequently filtered, rarely updated tables. Not for small tables.
+-- SELECT SYSTEM$CLUSTERING_INFORMATION('shopflow.silver.web_events', '(event_date, event_type)');
+-- -- average_depth high + filters on these columns are slow → consider clustering
+-- 
+-- ALTER TABLE shopflow.silver.web_events CLUSTER BY (event_date, event_type);
+-- -- automatic clustering re-sorts in the background (serverless credits)
+-- 
+-- ALTER TABLE shopflow.silver.web_events SUSPEND RECLUSTER;   -- pause if cost > benefit;
+
+-- ---- Time travel and fail-safe
+-- (shown, not run) Shown in the video, not run.
+-- SELECT * FROM silver.orders AT (TIMESTAMP => '2026-12-15 08:00:00'::TIMESTAMP_LTZ);
+-- SELECT * FROM silver.orders BEFORE (STATEMENT => '01b2c3d4-0000-...');  -- before a bad MERGE
+-- 
+-- -- restore a table to an earlier state
+-- CREATE OR REPLACE TABLE silver.orders_restored CLONE silver.orders
+--   AT (OFFSET => -60 * 60 * 2);
+-- 
+-- DROP TABLE silver.orders;  UNDROP TABLE silver.orders;
+-- 
+-- ALTER TABLE silver.orders SET DATA_RETENTION_TIME_IN_DAYS = 30;   -- Enterprise: up to 90;
+
+-- ---- Zero-copy clones for dev and testing
+-- (shown, not run) Shown in the video, not run.
+-- CREATE DATABASE shopflow_dev_maria CLONE shopflow;          -- seconds, no extra storage
+-- CREATE SCHEMA   shopflow.silver_pr_142 CLONE shopflow.silver; -- one per pull request
+-- 
+-- -- clone includes: tables, views, stages definitions, grants (with COPY GRANTS)
+-- -- storage is shared until rows change; only changes cost extra;
+
+-- ---- Where is the money going?
+-- (shown, not run) Shown in the video, not run.
+-- -- credits per warehouse, last 30 days
+-- SELECT warehouse_name, SUM(credits_used) AS credits
+-- FROM   SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY
+-- WHERE  start_time > DATEADD(day, -30, CURRENT_TIMESTAMP())
+-- GROUP  BY 1 ORDER BY 2 DESC;
+-- 
+-- -- the most expensive queries (compute attributed per query)
+-- SELECT query_id, user_name, warehouse_name, credits_attributed_compute
+-- FROM   SNOWFLAKE.ACCOUNT_USAGE.QUERY_ATTRIBUTION_HISTORY
+-- WHERE  start_time > DATEADD(day, -7, CURRENT_TIMESTAMP())
+-- ORDER  BY credits_attributed_compute DESC
+-- LIMIT  20;
+

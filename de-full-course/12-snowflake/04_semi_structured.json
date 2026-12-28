@@ -1,0 +1,13 @@
+{
+  "event_id": "e-90121",
+  "event_type": "add_to_cart",
+  "ts": "2026-12-15T09:14:58Z",
+  "user": { "id": 4711, "country": "DE", "is_member": true },
+  "device": { "type": "mobile", "os": "iOS" },
+  "items": [
+    { "sku": "MUG-01", "qty": 2, "price": 12.50 },
+    { "sku": "TEE-07", "qty": 1, "price": 25.00 }
+  ],
+  "coupon": null
+}
+

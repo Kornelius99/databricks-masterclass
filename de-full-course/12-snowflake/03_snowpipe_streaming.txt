@@ -1,0 +1,11 @@
+raw.orders_cdc   (one row per change, in arrival order)
+
+order_id | status    | amount | updated_at          | _op | _commit_ts
+---------+-----------+--------+---------------------+-----+--------------------
+1001     | PAID      | 120.50 | 2026-12-15 09:14:58 | I   | 2026-12-15 09:14:59
+1001     | SHIPPED   | 120.50 | 2026-12-15 11:02:10 | U   | 2026-12-15 11:02:11
+1002     | PAID      |  80.00 | 2026-12-15 11:03:44 | I   | 2026-12-15 11:03:45
+0977     | CANCELLED |  45.00 | 2026-12-15 11:05:01 | D   | 2026-12-15 11:05:02
+
+Silver needs: latest row per order_id · deletes applied · re-runs safe
+

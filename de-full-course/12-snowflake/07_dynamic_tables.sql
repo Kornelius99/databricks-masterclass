@@ -1,0 +1,49 @@
+-- Snowflake · Module 7: Dynamic tables, materialized views and choosing the right tool
+-- The code from the video, in the order it is shown.
+
+-- ---- Your first dynamic table
+-- (shown, not run) Shown in the video, not run.
+-- CREATE OR REPLACE DYNAMIC TABLE silver.orders_dt
+--   TARGET_LAG = '10 minutes'
+--   WAREHOUSE  = wh_transform
+--   REFRESH_MODE = AUTO
+-- AS
+-- SELECT order_id, customer_id, UPPER(TRIM(status)) AS status,
+--        amount, order_ts, updated_at
+-- FROM   raw.orders_cdc
+-- WHERE  _op <> 'D'
+-- QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id
+--                            ORDER BY updated_at DESC, _commit_ts DESC) = 1;
+
+-- ---- A pipeline of dynamic tables
+-- (shown, not run) Shown in the video, not run.
+-- CREATE OR REPLACE DYNAMIC TABLE silver.order_lines_dt
+--   TARGET_LAG = DOWNSTREAM  WAREHOUSE = wh_transform  REFRESH_MODE = INCREMENTAL
+-- AS
+-- SELECT e.raw:event_id::STRING AS event_id, i.value:sku::STRING AS sku,
+--        i.value:qty::NUMBER AS qty, i.value:price::NUMBER(10,2) AS price,
+--        e.raw:ts::TIMESTAMP_NTZ AS event_ts
+-- FROM   raw.web_events e, LATERAL FLATTEN(INPUT => e.raw:items) i
+-- WHERE  e.raw:event_type::STRING = 'purchase';
+-- 
+-- CREATE OR REPLACE DYNAMIC TABLE gold.product_sales_dt
+--   TARGET_LAG = '30 minutes'  WAREHOUSE = wh_transform  REFRESH_MODE = INCREMENTAL
+-- AS
+-- SELECT event_ts::DATE AS sale_date, sku, SUM(qty) AS units, SUM(qty * price) AS revenue
+-- FROM   silver.order_lines_dt
+-- GROUP  BY ALL;
+
+-- ---- Operate and monitor
+-- (shown, not run) Shown in the video, not run.
+-- SHOW DYNAMIC TABLES IN SCHEMA gold;        -- target_lag, refresh_mode, scheduling_state
+-- 
+-- SELECT name, state, refresh_action, refresh_trigger,
+--        data_timestamp, refresh_start_time, refresh_end_time, state_message
+-- FROM   TABLE(INFORMATION_SCHEMA.DYNAMIC_TABLE_REFRESH_HISTORY(
+--          NAME_PREFIX => 'SHOPFLOW.GOLD'))
+-- ORDER  BY refresh_start_time DESC
+-- LIMIT  50;
+-- 
+-- ALTER DYNAMIC TABLE gold.product_sales_dt REFRESH;   -- refresh now
+-- ALTER DYNAMIC TABLE gold.product_sales_dt SUSPEND;   -- stop refreshing (and paying);
+

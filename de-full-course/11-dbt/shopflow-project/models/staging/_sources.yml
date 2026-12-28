@@ -1,0 +1,14 @@
+sources:
+  - name: shop                  # a logical name for the system
+    description: "ShopFlow app database, loaded as-is into schema raw"
+    schema: raw
+    tables:
+      - name: customers
+      - name: products
+      - name: order_items
+      - name: web_events
+      - name: orders
+        loaded_at_field: order_ts
+        freshness:
+          warn_after:  {count: 12, period: hour}
+          error_after: {count: 24, period: hour}

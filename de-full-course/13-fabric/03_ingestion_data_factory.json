@@ -1,0 +1,12 @@
+{ "name": "PL_Ingest_Orders",
+  "parameters": { "run_date": { "type": "string" } },
+  "activities": [
+    { "name": "Copy orders file", "type": "Copy",
+      "source": { "type": "DelimitedText", "folder": "exports/orders",
+                  "file": "@concat('orders_', pipeline().parameters.run_date, '.csv')" },
+      "sink":   { "type": "Lakehouse", "lakehouse": "LH_Bronze", "folder": "Files/landing/orders" } },
+    { "name": "Bronze to silver", "type": "TridentNotebook",
+      "dependsOn": [ { "activity": "Copy orders file", "dependencyConditions": ["Succeeded"] } ],
+      "notebook": "NB_Silver_Orders",
+      "parameters": { "run_date": "@pipeline().parameters.run_date" } } ] }
+

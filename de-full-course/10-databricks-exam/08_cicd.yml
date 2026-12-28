@@ -1,0 +1,18 @@
+# Databricks Data Engineer Associate Exam Prep · Section 5: CI/CD: Git folders and Databricks Asset Bundles, dev and prod targets
+# The code from the video, in the order it is shown.
+
+# ---- databricks.yml: an Asset Bundle
+# (shown, not run) Shown, not run: bundles deploy to a Databricks workspace.
+# bundle:
+#   name: orders
+# include: [ resources/*.yml ]          # jobs and pipelines defined as YAML
+# targets:
+#   dev:
+#     mode: development                 # resources prefixed with your name, schedules paused
+#     default: true
+#     workspace: { host: https://<dev-workspace> }
+#   prod:
+#     mode: production
+#     workspace: { host: https://<prod-workspace> }
+#     run_as: { service_principal_name: <sp-app-id> }
+

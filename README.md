@@ -6,6 +6,10 @@ Free, project-based course from zero to Databricks data engineer, taught on the 
 Every query and every line of code in the videos runs for real, and the same code is in this repo.
 The tests in `tests/` re-run each lesson on Apache Spark and check that the results still match what the video says.
 
+## Data Engineering Full Course (11 hours)
+Code for every section of the **[Data Engineering Full Course](https://youtu.be/UwqtiYabRr0)**, with a laptop setup guide for Windows, macOS and Linux:
+**[de-full-course/](de-full-course)** · hands-on labs: [full-course-labs/](full-course-labs) · practice data: [datasets/shopflow](datasets/shopflow)
+
 ## Start here
 1. Set up a free place to run the code: [docs/setup.md](docs/setup.md) (Databricks Free Edition, or local Spark).
 2. Watch a lesson, then open its folder below and run the files in order.

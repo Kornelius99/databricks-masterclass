@@ -1,0 +1,13 @@
+shopflow-fabric/
+├── workspace/
+│   ├── NB_Silver_Orders.Notebook/
+│   │   ├── notebook-content.py        ← the notebook, as plain Python
+│   │   └── .platform                  ← item type, name, logical ID
+│   ├── PL_Ingest_Orders.DataPipeline/
+│   │   └── pipeline-content.json
+│   ├── LH_Silver.Lakehouse/ …
+│   └── ENV_ShopFlow.Environment/ …
+├── shopflow_utils/cleaning.py         ← shared logic, unit-tested
+├── tests/test_cleaning.py
+└── parameter.yml                      ← per-environment replacements
+

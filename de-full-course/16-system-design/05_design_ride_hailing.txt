@@ -1,0 +1,7 @@
+trips/day           2,000,000
+active drivers        150,000   (GPS ping every 4 s while online)
+GPS pings/day        ~ 150k x 8h x 900/h  ≈ 1.1 billion
+ping size             ~ 100 bytes  ->  ~ 110 GB/day raw
+peak                  ~ 5x avg     ->  ~ 60k pings/s
+trip + payment events ~ 20 per trip -> 40M/day, small
+

@@ -1,0 +1,8 @@
+ES_Clicks
+├── Source        Custom endpoint (the website sends JSON events)
+├── Transform     Filter: page IS NOT NULL
+│                 Manage fields: event_ts → datetime
+├── Destination 1 Eventhouse  EH_Clicks.clicks          (live dashboard, KQL)
+├── Destination 2 Lakehouse   LH_Bronze.Tables/clicks   (history, Spark)
+└── Destination 3 Activator   "checkout errors > 20 / 5 min"
+

@@ -1,0 +1,11 @@
+models:
+  - name: fct_orders
+    config:
+      materialized: table
+      contract: {enforced: true}
+    columns:
+      - {name: order_id,    data_type: varchar, constraints: [{type: not_null}]}
+      - {name: customer_id, data_type: varchar}
+      - {name: city,        data_type: varchar}
+      - {name: amount,      data_type: double}
+      - {name: order_date,  data_type: date}

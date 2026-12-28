@@ -1,0 +1,12 @@
+ShopFlow-Dev  (capacity: F8, domain: Sales)
+├── LH_Bronze          lakehouse   raw files + landed tables
+├── LH_Silver          lakehouse   cleaned, deduplicated Delta tables
+├── WH_Gold            warehouse   star schema for reporting (T-SQL)
+├── PL_Ingest_Orders   pipeline    copies daily files, calls notebooks
+├── NB_Silver_Orders   notebook    PySpark: bronze → silver
+├── ENV_ShopFlow       environment Spark settings + libraries
+├── EH_Clicks          eventhouse  live clickstream (KQL)
+├── SM_Sales           semantic model (Direct Lake)
+└── RPT_Daily_Revenue  report
+ShopFlow-Test, ShopFlow-Prod  ← same items, promoted by deployment pipeline
+

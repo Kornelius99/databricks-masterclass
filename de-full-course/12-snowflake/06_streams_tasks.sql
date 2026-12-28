@@ -1,0 +1,75 @@
+-- Snowflake · Module 6: Streams and tasks: change tracking, task graphs, serverless and triggered tasks
+-- The code from the video, in the order it is shown.
+
+-- ---- Create a stream and look inside
+-- (shown, not run) Shown in the video, not run.
+-- CREATE STREAM raw.orders_stream ON TABLE raw.orders;
+-- 
+-- -- an UPDATE on raw.orders appears as two rows:
+-- SELECT order_id, status, METADATA$ACTION, METADATA$ISUPDATE
+-- FROM   raw.orders_stream;
+-- 
+-- -- 1001 | PAID    | DELETE | TRUE    <- old version
+-- -- 1001 | SHIPPED | INSERT | TRUE    <- new version
+-- -- 1002 | PAID    | INSERT | FALSE   <- brand new row;
+
+-- ---- A task that consumes the stream
+-- (shown, not run) Shown in the video, not run.
+-- CREATE STREAM raw.orders_cdc_stream ON TABLE raw.orders_cdc APPEND_ONLY = TRUE;
+-- 
+-- CREATE TASK silver.t_orders
+--   WAREHOUSE = wh_transform
+--   SCHEDULE  = '5 MINUTE'
+--   WHEN SYSTEM$STREAM_HAS_DATA('raw.orders_cdc_stream')
+-- AS
+--   MERGE INTO silver.orders t
+--   USING (SELECT * FROM raw.orders_cdc_stream
+--          QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id
+--                                     ORDER BY updated_at DESC, _commit_ts DESC) = 1) s
+--   ON t.order_id = s.order_id
+--   WHEN MATCHED AND s._op = 'D' THEN DELETE
+--   WHEN MATCHED AND s.updated_at >= t.updated_at THEN UPDATE SET status = s.status,
+--        amount = s.amount, updated_at = s.updated_at
+--   WHEN NOT MATCHED AND s._op <> 'D' THEN INSERT (order_id, customer_id, status, amount,
+--        order_ts, updated_at) VALUES (s.order_id, s.customer_id, s.status, s.amount,
+--        s.order_ts, s.updated_at);
+
+-- ---- Schedules, cron and serverless tasks
+-- (shown, not run) Shown in the video, not run.
+-- -- every night at 02:00 Berlin time
+-- CREATE TASK gold.t_nightly
+--   SCHEDULE = 'USING CRON 0 2 * * * Europe/Berlin'
+--   USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'SMALL'   -- serverless: no WAREHOUSE
+--   TASK_AUTO_RETRY_ATTEMPTS = 2
+--   SUSPEND_TASK_AFTER_NUM_FAILURES = 5
+-- AS
+--   CALL gold.build_daily_reports();
+-- 
+-- GRANT EXECUTE TASK, EXECUTE MANAGED TASK ON ACCOUNT TO ROLE transformer;
+
+-- ---- Task graphs: run steps in order
+-- (shown, not run) Shown in the video, not run.
+-- CREATE TASK ops.t_root   SCHEDULE = 'USING CRON 0 * * * * UTC'
+--   WAREHOUSE = wh_transform AS SELECT 1;
+-- 
+-- CREATE TASK silver.t_orders_g    AFTER ops.t_root           AS CALL silver.load_orders();
+-- CREATE TASK silver.t_customers_g AFTER ops.t_root           AS CALL silver.load_customers();
+-- CREATE TASK gold.t_daily_sales   AFTER silver.t_orders_g, silver.t_customers_g
+--                                                             AS CALL gold.load_daily_sales();
+-- CREATE TASK ops.t_finalize FINALIZE = ops.t_root            AS CALL ops.notify_run_finished();
+-- 
+-- SELECT SYSTEM$TASK_DEPENDENTS_ENABLE('ops.t_root');   -- resume the whole graph;
+
+-- ---- Monitoring tasks
+-- (shown, not run) Shown in the video, not run.
+-- SELECT name, state, scheduled_time, completed_time, error_code, error_message
+-- FROM   TABLE(INFORMATION_SCHEMA.TASK_HISTORY(
+--          SCHEDULED_TIME_RANGE_START => DATEADD(hour, -24, CURRENT_TIMESTAMP()),
+--          RESULT_LIMIT => 200))
+-- WHERE  state IN ('FAILED', 'CANCELLED')
+-- ORDER  BY scheduled_time DESC;
+-- 
+-- EXECUTE TASK silver.t_orders;          -- run once now, for testing
+-- 
+-- ALTER TASK ops.t_root SET ERROR_INTEGRATION = notify_errors;   -- push failures;
+

@@ -1,0 +1,13 @@
+[project]
+name = "shopflow-pipeline"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+# E/W style, F pyflakes, B bugbear, UP pyupgrade, SIM simplify, I imports
+select = ["E", "W", "F", "B", "UP", "SIM", "I"]
+
+[tool.ruff.format]
+quote-style = "double"

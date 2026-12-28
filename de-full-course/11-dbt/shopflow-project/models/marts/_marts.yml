@@ -1,0 +1,31 @@
+models:
+  - name: fct_orders
+    description: "One row per order. Revenue after discounts; use is_completed for sales reporting."
+    columns:
+      - name: order_id
+        description: "Primary key of the order, from the shop database."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "The customer who placed the order. Joins to dim_customers."
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_customers'), field: customer_id}
+      - name: revenue
+        description: "Sum of line revenue: quantity × unit price × (1 − discount), rounded per line."
+      - name: is_completed
+        description: "True for completed orders. Cancelled, returned and pending are excluded from sales."
+
+  - name: dim_customers
+    description: "One row per customer, with lifetime metrics from completed orders."
+    columns:
+      - name: customer_id
+        description: "Primary key of the customer."
+        data_tests: [unique, not_null]
+      - name: customer_tier
+        description: "gold: 5,000+ lifetime revenue; silver: 2,000+; otherwise bronze."
+        data_tests:
+          - accepted_values:
+              arguments: {values: [gold, silver, bronze]}
+
+  - name: monthly_channel_revenue
+    description: "Completed revenue per month, one column per sales channel (columns follow the data)."

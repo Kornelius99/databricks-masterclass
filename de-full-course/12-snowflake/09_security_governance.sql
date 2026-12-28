@@ -1,0 +1,78 @@
+-- Snowflake · Module 9: Security and governance: RBAC design, masking, row access, tags, network policies, auditing
+-- The code from the video, in the order it is shown.
+
+-- ---- Access roles with database roles + future grants
+-- (shown, not run) Shown in the video, not run.
+-- USE ROLE SYSADMIN;
+-- CREATE DATABASE ROLE shopflow.gold_read;
+-- GRANT USAGE  ON DATABASE shopflow                       TO DATABASE ROLE shopflow.gold_read;
+-- GRANT USAGE  ON SCHEMA   shopflow.gold                  TO DATABASE ROLE shopflow.gold_read;
+-- GRANT SELECT ON ALL TABLES    IN SCHEMA shopflow.gold   TO DATABASE ROLE shopflow.gold_read;
+-- GRANT SELECT ON FUTURE TABLES IN SCHEMA shopflow.gold   TO DATABASE ROLE shopflow.gold_read;
+-- GRANT SELECT ON FUTURE VIEWS  IN SCHEMA shopflow.gold   TO DATABASE ROLE shopflow.gold_read;
+-- 
+-- GRANT DATABASE ROLE shopflow.gold_read TO ROLE analyst;    -- functional role;
+
+-- ---- Managed access schemas
+-- (shown, not run) Shown in the video, not run.
+-- CREATE SCHEMA shopflow.gold WITH MANAGED ACCESS;
+-- -- or: ALTER SCHEMA shopflow.gold ENABLE MANAGED ACCESS;
+-- 
+-- -- in a normal schema: the owner of a table can grant SELECT on it to anyone
+-- -- in a managed access schema: only the SCHEMA owner (or MANAGE GRANTS) can grant;
+
+-- ---- Column masking policies
+-- (shown, not run) Shown in the video, not run.
+-- CREATE MASKING POLICY shopflow.gov.mask_email AS (val STRING) RETURNS STRING ->
+--   CASE
+--     WHEN IS_ROLE_IN_SESSION('PII_READER')      THEN val
+--     WHEN IS_ROLE_IN_SESSION('SUPPORT_AGENT')   THEN REGEXP_REPLACE(val, '^[^@]+', '***')
+--     ELSE SHA2(LOWER(val))            -- consistent token: joins + distinct counts still work
+--   END;
+-- 
+-- ALTER TABLE shopflow.silver.customers MODIFY COLUMN email
+--   SET MASKING POLICY shopflow.gov.mask_email;
+
+-- ---- Row access policies: who sees which rows
+-- (shown, not run) Shown in the video, not run.
+-- CREATE TABLE shopflow.gov.region_access (role_name STRING, country STRING);
+-- INSERT INTO shopflow.gov.region_access VALUES
+--   ('SALES_DE', 'DE'), ('SALES_ES', 'ES'), ('SALES_EU', 'DE'), ('SALES_EU', 'ES');
+-- 
+-- CREATE ROW ACCESS POLICY shopflow.gov.rap_country AS (row_country STRING) RETURNS BOOLEAN ->
+--   IS_ROLE_IN_SESSION('DATA_ADMIN')
+--   OR EXISTS (SELECT 1 FROM shopflow.gov.region_access a
+--              WHERE a.country = row_country AND IS_ROLE_IN_SESSION(a.role_name));
+-- 
+-- ALTER TABLE shopflow.gold.daily_sales ADD ROW ACCESS POLICY shopflow.gov.rap_country ON (country);
+
+-- ---- Tags and tag-based masking
+-- (shown, not run) Shown in the video, not run.
+-- CREATE TAG shopflow.gov.pii_type ALLOWED_VALUES 'email', 'phone', 'name', 'address';
+-- 
+-- ALTER TABLE shopflow.silver.customers MODIFY COLUMN
+--   email SET TAG shopflow.gov.pii_type = 'email',
+--   phone SET TAG shopflow.gov.pii_type = 'phone';
+-- 
+-- -- one policy for every column with this tag, in every table
+-- ALTER TAG shopflow.gov.pii_type SET MASKING POLICY shopflow.gov.mask_email;
+-- 
+-- SELECT * FROM TABLE(shopflow.INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS(
+--                       'shopflow.silver.customers', 'table'));
+
+-- ---- Prove it: access history and login history
+-- (shown, not run) Shown in the video, not run.
+-- -- who read the email column in the last 7 days?
+-- SELECT ah.query_start_time, ah.user_name, obj.value:objectName::STRING AS object_name
+-- FROM   SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY ah,
+--        LATERAL FLATTEN(INPUT => ah.base_objects_accessed) obj,
+--        LATERAL FLATTEN(INPUT => obj.value:columns) c
+-- WHERE  ah.query_start_time > DATEADD(day, -7, CURRENT_TIMESTAMP())
+--   AND  obj.value:objectName::STRING = 'SHOPFLOW.SILVER.CUSTOMERS'
+--   AND  c.value:columnName::STRING = 'EMAIL';
+-- 
+-- -- failed logins
+-- SELECT event_timestamp, user_name, client_ip, error_message
+-- FROM   SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY
+-- WHERE  is_success = 'NO' AND event_timestamp > DATEADD(day, -1, CURRENT_TIMESTAMP());
+

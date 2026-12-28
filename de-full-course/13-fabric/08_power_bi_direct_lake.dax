@@ -1,0 +1,15 @@
+// Microsoft Fabric · Module 8: Serving gold to Power BI: semantic models, Direct Lake, DAX and gold data tests
+// The code from the video, in the order it is shown.
+
+// ---- Measures in DAX
+// (shown, not run) Shown in the video, not run.
+// Revenue := SUM ( fact_sales[amount] )
+// 
+// Orders := DISTINCTCOUNT ( fact_sales[order_id] )
+// 
+// Avg Order Value := DIVIDE ( [Revenue], [Orders] )
+// 
+// Revenue LY := CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+// 
+// Revenue YoY % := DIVIDE ( [Revenue] - [Revenue LY], [Revenue LY] )
+

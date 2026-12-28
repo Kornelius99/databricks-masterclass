@@ -1,0 +1,21 @@
+-- Microsoft Fabric · Module 9: Security, governance, Git integration, deployment pipelines and tests
+-- The code from the video, in the order it is shown.
+
+-- ---- Row-level security, column security and masking
+-- (shown, not run) Shown in the video, not run.
+-- -- Row-level security: regional managers see only their city
+-- CREATE FUNCTION sec.fn_city_filter(@city VARCHAR(50))
+-- RETURNS TABLE WITH SCHEMABINDING AS
+-- RETURN SELECT 1 AS allowed
+--        FROM sec.user_city m
+--        WHERE m.city = @city AND m.user_email = USER_NAME();
+-- 
+-- CREATE SECURITY POLICY sec.city_policy
+-- ADD FILTER PREDICATE sec.fn_city_filter(city) ON dbo.dim_customer WITH (STATE = ON);
+-- 
+-- -- Column-level security: analysts can't select email at all
+-- GRANT SELECT ON dbo.dim_customer (customer_key, customer_id, name, city) TO analysts;
+-- 
+-- -- Dynamic data masking: support sees aXXX@XXXX.com
+-- ALTER TABLE dbo.dim_customer ALTER COLUMN email ADD MASKED WITH (FUNCTION = 'email()');
+

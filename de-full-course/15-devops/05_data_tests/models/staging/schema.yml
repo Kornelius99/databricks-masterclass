@@ -1,0 +1,35 @@
+models:
+  - name: stg_orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [PAID, SHIPPED, REFUNDED, CANCELLED]
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+              config:
+                severity: warn           # late-arriving customers: warn, don't block
+  - name: stg_customers
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: latest_version_of_an_order_wins
+    model: stg_orders
+    given:
+      - input: ref('raw_orders')
+        rows:
+          - {order_id: O1, customer_id: C1, amount: 120, status: PAID, loaded_at: "2026-12-01 09:05:00"}
+          - {order_id: O1, customer_id: C1, amount: 125, status: PAID, loaded_at: "2026-12-01 11:30:00"}
+          - {order_id: O9, customer_id: C2, amount: 10,  status: TEST, loaded_at: "2026-12-01 12:00:00"}
+    expect:
+      rows:
+        - {order_id: O1, amount: 125}

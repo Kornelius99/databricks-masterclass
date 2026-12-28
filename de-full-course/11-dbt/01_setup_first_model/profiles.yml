@@ -1,0 +1,18 @@
+shopflow:                  # matches `profile:` in dbt_project.yml
+  target: dev              # the default target
+  outputs:
+    dev:
+      type: duckdb
+      path: shopflow.duckdb  # one local database file
+      threads: 4
+
+    # on Snowflake, a target would look like:
+    # prod:
+    #   type: snowflake
+    #   account: xy12345
+    #   user: "{{ env_var('SNOWFLAKE_USER') }}"
+    #   password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+    #   database: analytics
+    #   warehouse: transforming
+    #   schema: prod
+    #   threads: 8

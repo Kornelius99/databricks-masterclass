@@ -1,0 +1,97 @@
+-- Snowflake · Module 4: Semi-structured data: VARIANT, FLATTEN and schema evolution
+-- The code from the video, in the order it is shown.
+
+-- ---- Load JSON into a VARIANT column
+-- (shown, not run) Shown in the video, not run.
+-- CREATE FILE FORMAT raw.ff_json
+--   TYPE = JSON
+--   STRIP_OUTER_ARRAY = TRUE;      -- file is [ {...}, {...} ] → one row per element
+-- 
+-- CREATE TABLE raw.web_events (
+--   raw          VARIANT,
+--   _source_file STRING,
+--   _loaded_at   TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP()
+-- );
+-- 
+-- COPY INTO raw.web_events (raw, _source_file)
+-- FROM (SELECT $1, METADATA$FILENAME FROM @raw.s3_landing/events/)
+-- FILE_FORMAT = (FORMAT_NAME = 'raw.ff_json');
+
+-- ---- Query paths and cast types
+-- (shown, not run) Shown in the video, not run.
+-- SELECT raw:event_id::STRING          AS event_id,
+--        raw:event_type::STRING        AS event_type,
+--        raw:ts::TIMESTAMP_TZ          AS event_ts,
+--        raw:user.id::NUMBER           AS user_id,
+--        raw:user.country::STRING      AS country,
+--        raw:user.is_member::BOOLEAN   AS is_member,
+--        raw['device']['type']::STRING AS device_type
+-- FROM   raw.web_events
+-- WHERE  raw:event_type::STRING = 'add_to_cart';
+
+-- ---- FLATTEN: one row per array element
+-- (shown, not run) Shown in the video, not run.
+-- SELECT e.raw:event_id::STRING   AS event_id,
+--        i.index                  AS line_no,
+--        i.value:sku::STRING      AS sku,
+--        i.value:qty::NUMBER      AS qty,
+--        i.value:price::NUMBER(10,2) AS price
+-- FROM   raw.web_events e,
+--        LATERAL FLATTEN(INPUT => e.raw:items) i
+-- WHERE  e.raw:event_type::STRING = 'add_to_cart';
+-- 
+-- -- e-90121 | 0 | MUG-01 | 2 | 12.50
+-- -- e-90121 | 1 | TEE-07 | 1 | 25.00;
+
+-- ---- JSON null vs SQL NULL
+-- (shown, not run) Shown in the video, not run.
+-- SELECT raw:coupon                    AS coupon_variant,   -- null  (a JSON null value)
+--        raw:coupon IS NULL            AS is_sql_null,      -- FALSE (!)
+--        IS_NULL_VALUE(raw:coupon)     AS is_json_null,     -- TRUE
+--        raw:coupon::STRING            AS coupon_str,       -- NULL  (cast turns it into SQL NULL)
+--        raw:missing_key IS NULL       AS key_missing,      -- TRUE
+--        TYPEOF(raw:items)             AS items_type        -- ARRAY
+-- FROM   raw.web_events
+-- LIMIT  1;
+
+-- ---- Build JSON back up: OBJECT_CONSTRUCT and ARRAY_AGG
+-- (shown, not run) Shown in the video, not run.
+-- SELECT o.order_id,
+--        OBJECT_CONSTRUCT(
+--          'order_id',  o.order_id,
+--          'customer',  OBJECT_CONSTRUCT('id', c.customer_id, 'country', c.country),
+--          'lines',     ARRAY_AGG(OBJECT_CONSTRUCT('sku', l.sku, 'qty', l.qty))
+--                         WITHIN GROUP (ORDER BY l.line_no)
+--        ) AS order_json
+-- FROM   silver.orders o
+-- JOIN   silver.customers   c ON c.customer_id = o.customer_id
+-- JOIN   silver.order_lines l ON l.order_id    = o.order_id
+-- GROUP  BY o.order_id, c.customer_id, c.country;
+
+-- ---- Parquet: create the table from the file (INFER_SCHEMA)
+-- (shown, not run) Shown in the video, not run.
+-- CREATE FILE FORMAT raw.ff_parquet TYPE = PARQUET;
+-- 
+-- SELECT column_name, type, nullable
+-- FROM   TABLE(INFER_SCHEMA(LOCATION    => '@raw.s3_landing/products/',
+--                           FILE_FORMAT => 'raw.ff_parquet'));
+-- 
+-- CREATE TABLE raw.products
+--   USING TEMPLATE (
+--     SELECT ARRAY_AGG(OBJECT_CONSTRUCT(*))
+--     FROM   TABLE(INFER_SCHEMA(LOCATION    => '@raw.s3_landing/products/',
+--                               FILE_FORMAT => 'raw.ff_parquet')));
+
+-- ---- Schema evolution: let new columns in
+-- (shown, not run) Shown in the video, not run.
+-- ALTER TABLE raw.products SET ENABLE_SCHEMA_EVOLUTION = TRUE;
+-- GRANT EVOLVE SCHEMA ON TABLE raw.products TO ROLE loader;
+-- 
+-- COPY INTO raw.products
+-- FROM @raw.s3_landing/products/
+-- FILE_FORMAT = (FORMAT_NAME = 'raw.ff_parquet')
+-- MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;
+-- 
+-- -- new column "brand" appears in next week's files → added to the table automatically
+-- -- a column missing from a file → its NOT NULL constraint is dropped, rows get NULL;
+

@@ -1,0 +1,21 @@
+# Databricks Data Engineer Associate Exam Prep · Section 4: Lakeflow Jobs: tasks, dependencies, triggers, retries, repair runs, task values
+# The code from the video, in the order it is shown.
+
+# ---- A job with three tasks
+# (shown, not run) Shown, not run: Lakeflow Jobs run in a Databricks workspace.
+# name: daily_orders
+# trigger:
+#   file_arrival: { url: /Volumes/dev/sales/landing/orders/ }
+# tasks:
+#   - task_key: ingest
+#     notebook_task: { notebook_path: ./ingest }
+#     max_retries: 2
+#     min_retry_interval_millis: 60000
+#   - task_key: transform
+#     depends_on: [ { task_key: ingest } ]
+#     pipeline_task: { pipeline_id: "<pipeline id>" }
+#   - task_key: publish
+#     depends_on: [ { task_key: transform } ]
+#     sql_task: { file: { path: ./publish.sql }, warehouse_id: "<warehouse id>" }
+# email_notifications: { on_failure: [ data-team@example.com ] }
+

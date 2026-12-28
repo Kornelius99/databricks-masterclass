@@ -1,0 +1,15 @@
+name: shopflow
+version: "1.0.0"
+profile: shopflow          # which profile in profiles.yml to use
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+models:
+  shopflow:
+    staging:
+      +materialized: view  # every model in models/staging/ is a view
+    marts:
+      +materialized: table # every model in models/marts/ is a table

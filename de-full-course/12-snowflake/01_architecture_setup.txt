@@ -1,0 +1,25 @@
+Size     Credits per hour    Rough rule
+------   ----------------    -----------------------------------------
+XS              1            development, small loads, most dbt runs
+S               2
+M               4            larger transformations
+L               8
+XL             16            big backfills, heavy joins
+2XL ... 6XL    32 ... 512    rare: only when tests prove you need it
+
+Billing: per second, with a 60-second minimum each time it starts
+One size up = 2x the compute and 2x the price per hour
+If a query takes 10 min on S, it often takes ~5 min on M: same cost
+
+Organization
+└── Account  (one cloud + region, e.g. AWS eu-west-1)
+    ├── Users, Roles, Warehouses, Integrations     (account-level)
+    └── Database   SHOPFLOW
+        └── Schema   SHOPFLOW.RAW / SILVER / GOLD
+            ├── Tables, Views, Dynamic tables
+            ├── Stages, File formats, Pipes
+            ├── Streams, Tasks
+            └── Functions, Procedures, Policies
+
+Full name of a table:  SHOPFLOW.SILVER.ORDERS
+

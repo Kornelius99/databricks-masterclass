@@ -1,0 +1,53 @@
+-- Snowflake · Module 1: Snowflake architecture, warehouses, credits and your first setup
+-- The code from the video, in the order it is shown.
+
+-- ---- Day one setup, part 1: warehouses
+-- (shown, not run) Shown in the video, not run.
+-- USE ROLE SYSADMIN;
+-- 
+-- CREATE WAREHOUSE wh_load
+--   WAREHOUSE_SIZE = 'XSMALL' AUTO_SUSPEND = 60 AUTO_RESUME = TRUE
+--   INITIALLY_SUSPENDED = TRUE COMMENT = 'COPY INTO and loading jobs';
+-- 
+-- CREATE WAREHOUSE wh_transform
+--   WAREHOUSE_SIZE = 'SMALL'  AUTO_SUSPEND = 60 AUTO_RESUME = TRUE
+--   INITIALLY_SUSPENDED = TRUE COMMENT = 'dbt, tasks, MERGE jobs';
+-- 
+-- CREATE WAREHOUSE wh_bi
+--   WAREHOUSE_SIZE = 'XSMALL' AUTO_SUSPEND = 300 AUTO_RESUME = TRUE
+--   MIN_CLUSTER_COUNT = 1 MAX_CLUSTER_COUNT = 3
+--   INITIALLY_SUSPENDED = TRUE COMMENT = 'dashboards';
+
+-- ---- Day one setup, part 2: database, schemas, roles
+-- (shown, not run) Shown in the video, not run.
+-- CREATE DATABASE shopflow;
+-- CREATE SCHEMA shopflow.raw;
+-- CREATE SCHEMA shopflow.silver;
+-- CREATE SCHEMA shopflow.gold;
+-- 
+-- USE ROLE USERADMIN;
+-- CREATE ROLE loader;       -- loads RAW
+-- CREATE ROLE transformer;  -- builds SILVER and GOLD
+-- CREATE ROLE analyst;      -- reads GOLD
+-- 
+-- USE ROLE SECURITYADMIN;
+-- GRANT ROLE loader, transformer, analyst TO ROLE SYSADMIN;
+-- GRANT USAGE ON WAREHOUSE wh_load      TO ROLE loader;
+-- GRANT USAGE ON WAREHOUSE wh_transform TO ROLE transformer;
+-- GRANT USAGE ON WAREHOUSE wh_bi        TO ROLE analyst;
+
+-- ---- Where am I? Context and first query
+-- (shown, not run) Shown in the video, not run.
+-- SELECT CURRENT_ACCOUNT(), CURRENT_REGION(), CURRENT_ROLE(),
+--        CURRENT_WAREHOUSE(), CURRENT_DATABASE(), CURRENT_SCHEMA();
+-- 
+-- USE ROLE transformer;
+-- USE WAREHOUSE wh_transform;
+-- USE SCHEMA shopflow.silver;
+-- 
+-- -- Snowflake ships sample data you can query right away
+-- SELECT c_mktsegment, COUNT(*) AS customers
+-- FROM   SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.CUSTOMER
+-- GROUP  BY 1
+-- ORDER  BY 2 DESC;
+

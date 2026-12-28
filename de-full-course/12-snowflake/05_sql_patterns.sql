@@ -1,0 +1,119 @@
+-- Snowflake · Module 5: Transformation patterns: QUALIFY, MERGE, SCD Type 2, ASOF JOIN
+-- The code from the video, in the order it is shown.
+
+-- ---- Pattern 1: deduplicate with QUALIFY
+-- (shown, not run) Tie-breaker in ORDER BY, or the 'latest' row is random when timestamps are equal.
+-- SELECT order_id, customer_id, status, amount, order_ts, updated_at, _op
+-- FROM   raw.orders_cdc
+-- WHERE  _loaded_at > $last_run
+-- QUALIFY ROW_NUMBER() OVER (
+--           PARTITION BY order_id
+--           ORDER BY updated_at DESC, _commit_ts DESC) = 1;
+
+-- ---- Pattern 2: incremental MERGE with deletes
+-- (shown, not run) Shown in the video, not run.
+-- MERGE INTO silver.orders t
+-- USING (
+--   SELECT * FROM raw.orders_cdc
+--   WHERE  _loaded_at > $last_run
+--   QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id
+--                              ORDER BY updated_at DESC, _commit_ts DESC) = 1
+-- ) s
+-- ON t.order_id = s.order_id
+-- WHEN MATCHED AND s._op = 'D' THEN DELETE
+-- WHEN MATCHED AND s.updated_at >= t.updated_at THEN UPDATE SET
+--      status = s.status, amount = s.amount, updated_at = s.updated_at
+-- WHEN NOT MATCHED AND s._op <> 'D' THEN
+--      INSERT (order_id, customer_id, status, amount, order_ts, updated_at)
+--      VALUES (s.order_id, s.customer_id, s.status, s.amount, s.order_ts, s.updated_at);
+
+-- ---- Where does $last_run come from? A watermark table
+-- (shown, not run) Shown in the video, not run.
+-- CREATE TABLE IF NOT EXISTS ops.watermarks (
+--   job_name STRING PRIMARY KEY, last_run TIMESTAMP_LTZ);
+-- 
+-- SET last_run = (SELECT COALESCE(MAX(last_run), '1970-01-01'::TIMESTAMP_LTZ)
+--                 FROM ops.watermarks WHERE job_name = 'silver_orders');
+-- SET this_run = (SELECT MAX(_loaded_at) FROM raw.orders_cdc);
+-- 
+-- BEGIN;
+--   MERGE INTO silver.orders ...  -- uses _loaded_at > $last_run AND <= $this_run
+--   MERGE INTO ops.watermarks w USING (SELECT 'silver_orders' AS job_name) j
+--     ON w.job_name = j.job_name
+--     WHEN MATCHED THEN UPDATE SET last_run = $this_run
+--     WHEN NOT MATCHED THEN INSERT VALUES ('silver_orders', $this_run);
+-- COMMIT;
+
+-- ---- Pattern 3: quarantine bad rows
+-- (shown, not run) Shown in the video, not run.
+-- CREATE OR REPLACE TEMPORARY TABLE stg_orders AS
+-- SELECT *,
+--        CASE WHEN TRY_TO_NUMBER(amount_raw, 12, 2) IS NULL THEN 'amount not numeric'
+--             WHEN TRY_TO_NUMBER(amount_raw, 12, 2) < 0       THEN 'negative amount'
+--             WHEN status NOT IN ('PAID','SHIPPED','CANCELLED','REFUNDED')
+--                                                          THEN 'unknown status'
+--        END AS dq_error
+-- FROM   raw.orders_new;
+-- 
+-- INSERT INTO silver.orders_quarantine SELECT *, CURRENT_TIMESTAMP() FROM stg_orders
+-- WHERE  dq_error IS NOT NULL;
+-- -- MERGE only the rows WHERE dq_error IS NULL;
+
+-- ---- Pattern 4: SCD Type 2 with one MERGE
+-- (shown, not run) stg_customers: latest row per customer + row_hash = HASH(email, country)
+-- MERGE INTO silver.customers_hist t
+-- USING (
+--   SELECT s.customer_id AS merge_key, s.* FROM stg_customers s
+--   UNION ALL
+--   SELECT NULL, s.* FROM stg_customers s
+--   JOIN   silver.customers_hist h
+--          ON h.customer_id = s.customer_id AND h.is_current
+--   WHERE  h.row_hash <> s.row_hash
+-- ) s
+-- ON t.customer_id = s.merge_key AND t.is_current
+-- WHEN MATCHED AND t.row_hash <> s.row_hash THEN
+--   UPDATE SET valid_to = s.updated_at, is_current = FALSE
+-- WHEN NOT MATCHED THEN
+--   INSERT (customer_id, email, country, row_hash, valid_from, valid_to, is_current)
+--   VALUES (s.customer_id, s.email, s.country, s.row_hash, s.updated_at, NULL, TRUE);
+
+-- ---- Using SCD2: the customer as it was
+-- (shown, not run) Shown in the video, not run.
+-- SELECT o.order_id, o.order_ts, o.amount, h.country
+-- FROM   silver.orders o
+-- JOIN   silver.customers_hist h
+--   ON   h.customer_id = o.customer_id
+--  AND   o.order_ts >= h.valid_from
+--  AND   o.order_ts <  COALESCE(h.valid_to, '9999-12-31'::TIMESTAMP_NTZ);
+-- 
+-- -- today's view only:
+-- CREATE OR REPLACE VIEW silver.customers AS
+-- SELECT * FROM silver.customers_hist WHERE is_current;
+
+-- ---- Pattern 5: ASOF JOIN, the closest earlier row
+-- (shown, not run) Shown in the video, not run.
+-- -- price of each product at the moment it was ordered
+-- SELECT l.order_id, l.sku, l.qty, l.order_ts,
+--        p.list_price, p.changed_at
+-- FROM   silver.order_lines l
+-- ASOF JOIN silver.price_history p
+--   MATCH_CONDITION (l.order_ts >= p.changed_at)
+--   ON l.sku = p.sku;
+
+-- ---- Gold: aggregates, GROUP BY ALL, PIVOT
+-- (shown, not run) Shown in the video, not run.
+-- CREATE OR REPLACE TABLE gold.daily_sales AS
+-- SELECT o.order_ts::DATE AS order_date, h.country,
+--        COUNT(*) AS orders, SUM(o.amount) AS revenue,
+--        SUM(SUM(o.amount)) OVER (PARTITION BY h.country ORDER BY o.order_ts::DATE)
+--                           AS revenue_running_total
+-- FROM   silver.orders o
+-- JOIN   silver.customers_hist h ON h.customer_id = o.customer_id
+--  AND   o.order_ts >= h.valid_from
+--  AND   o.order_ts <  COALESCE(h.valid_to, '9999-12-31'::TIMESTAMP_NTZ)
+-- WHERE  o.status <> 'CANCELLED'
+-- GROUP  BY ALL;
+-- 
+-- SELECT * FROM gold.daily_sales
+--   PIVOT (SUM(revenue) FOR country IN ('DE', 'ES', 'FR')) ;
+

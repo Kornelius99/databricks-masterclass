@@ -1,0 +1,13 @@
+POST https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/items/{lakehouseId}/shortcuts
+{
+  "path": "Files/external",
+  "name": "partner_orders",
+  "target": {
+    "adlsGen2": {
+      "location": "https://partnerlake.dfs.core.windows.net",
+      "subpath": "/exports/orders",
+      "connectionId": "{connectionId}"
+    }
+  }
+}
+

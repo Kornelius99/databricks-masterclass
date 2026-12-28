@@ -1,0 +1,48 @@
+-- Snowflake · Module 3: Snowpipe, Snowpipe Streaming, Kafka and Openflow
+-- The code from the video, in the order it is shown.
+
+-- ---- Snowpipe: a COPY that runs itself
+-- (shown, not run) Shown in the video, not run.
+-- USE ROLE loader;  USE SCHEMA shopflow.raw;
+-- 
+-- CREATE PIPE orders_pipe
+--   AUTO_INGEST = TRUE
+--   COMMENT = 'Loads every new orders file from S3'
+-- AS
+-- COPY INTO raw.orders
+-- FROM @s3_landing/orders/
+-- FILE_FORMAT = (TYPE = PARQUET)
+-- MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+-- INCLUDE_METADATA = (_source_file = METADATA$FILENAME);
+-- 
+-- SHOW PIPES LIKE 'orders_pipe';   -- column notification_channel = SQS queue ARN;
+
+-- ---- Monitor and operate a pipe
+-- (shown, not run) Shown in the video, not run.
+-- SELECT SYSTEM$PIPE_STATUS('shopflow.raw.orders_pipe');
+-- -- {"executionState":"RUNNING","pendingFileCount":0,"lastIngestedTimestamp":...}
+-- 
+-- -- what did the pipe load (or fail to load) today?
+-- SELECT file_name, status, row_count, first_error_message
+-- FROM   TABLE(INFORMATION_SCHEMA.COPY_HISTORY(
+--          TABLE_NAME => 'SHOPFLOW.RAW.ORDERS',
+--          START_TIME => DATEADD(hour, -24, CURRENT_TIMESTAMP())))
+-- WHERE  pipe_name IS NOT NULL;
+-- 
+-- ALTER PIPE orders_pipe SET PIPE_EXECUTION_PAUSED = TRUE;    -- pause
+-- ALTER PIPE orders_pipe REFRESH;   -- queue files staged in the last 7 days;
+
+-- ---- Service users with key-pair authentication
+-- (shown, not run) Shown in the video, not run.
+-- USE ROLE USERADMIN;
+-- CREATE USER svc_kafka
+--   TYPE = SERVICE                       -- no password, no MFA prompts
+--   DEFAULT_ROLE = loader
+--   DEFAULT_WAREHOUSE = wh_load
+--   RSA_PUBLIC_KEY = 'MIIBIjANBgkqh...';  -- public half only
+-- 
+-- USE ROLE SECURITYADMIN;
+-- GRANT ROLE loader TO USER svc_kafka;
+-- 
+-- -- rotate keys without downtime: set RSA_PUBLIC_KEY_2, switch, then unset the old one;
+

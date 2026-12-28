@@ -1,0 +1,8 @@
+snapshots:
+  - name: customers_snapshot
+    relation: source('shop', 'customers')   # snapshot the raw source
+    config:
+      unique_key: customer_id
+      strategy: check                       # compare column values…
+      check_cols: [country, segment, email] # …for these columns
+      # strategy: timestamp + updated_at: updated_at   (when the source has one)

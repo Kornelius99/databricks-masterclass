@@ -1,0 +1,114 @@
+-- Snowflake · Module 2: Loading data with stages, file formats and COPY INTO
+-- The code from the video, in the order it is shown.
+
+-- ---- Create a file format and a named stage
+-- (shown, not run) Shown in the video, not run.
+-- USE ROLE loader;  USE WAREHOUSE wh_load;  USE SCHEMA shopflow.raw;
+-- 
+-- CREATE FILE FORMAT ff_csv
+--   TYPE = CSV
+--   FIELD_DELIMITER = ','
+--   PARSE_HEADER = TRUE
+--   FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+--   NULL_IF = ('', 'NULL', 'null', 'N/A')
+--   EMPTY_FIELD_AS_NULL = TRUE
+--   TIMESTAMP_FORMAT = 'AUTO'
+--   ERROR_ON_COLUMN_COUNT_MISMATCH = TRUE;
+-- 
+-- CREATE STAGE landing
+--   FILE_FORMAT = ff_csv
+--   COMMENT = 'Daily order exports from the shop database';
+
+-- ---- Upload files and look inside the stage
+-- (shown, not run) Shown in the video, not run.
+-- -- from SnowSQL / Snowflake CLI on your laptop (PUT compresses with gzip)
+-- PUT file:///data/exports/orders_2026-12-15.csv @landing/orders/ AUTO_COMPRESS = TRUE;
+-- 
+-- LIST @landing/orders/;
+-- 
+-- CREATE FILE FORMAT ff_csv_noheader TYPE = CSV SKIP_HEADER = 1
+--   FIELD_OPTIONALLY_ENCLOSED_BY = '"' NULL_IF = ('', 'NULL', 'N/A');
+-- 
+-- -- query a file BEFORE loading it
+-- SELECT $1, $2, $3, METADATA$FILENAME, METADATA$FILE_ROW_NUMBER
+-- FROM   @landing/orders/ (FILE_FORMAT => 'ff_csv_noheader')
+-- LIMIT  10;
+
+-- ---- Create the table, then COPY INTO
+-- (shown, not run) Shown in the video, not run.
+-- CREATE TABLE raw.orders (
+--   order_id     NUMBER,
+--   customer_id  NUMBER,
+--   status       STRING,
+--   amount       NUMBER(12,2),
+--   order_ts     TIMESTAMP_NTZ,
+--   updated_at   TIMESTAMP_NTZ,
+--   _source_file STRING,
+--   _loaded_at   TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP()
+-- );
+-- 
+-- COPY INTO raw.orders (order_id, customer_id, status, amount, order_ts, updated_at, _source_file)
+-- FROM (SELECT $1, $2, $3, $4, $5, $6, METADATA$FILENAME FROM @landing/orders/)
+-- FILE_FORMAT = (FORMAT_NAME = 'ff_csv_noheader')
+-- ON_ERROR = 'ABORT_STATEMENT';
+
+-- ---- Matching columns by name (no positions)
+-- (shown, not run) New column in the file? Add it to the table and it loads. Removed column? It becomes NULL.
+-- -- CSV with a header row, or Parquet: match by column NAME
+-- COPY INTO raw.orders
+-- FROM @landing/orders/
+-- FILE_FORMAT = (FORMAT_NAME = 'ff_csv')        -- PARSE_HEADER = TRUE
+-- MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+-- INCLUDE_METADATA = (_source_file = METADATA$FILENAME)
+-- PATTERN = '.*orders_2026-12-.*[.]csv[.]gz';
+
+-- ---- Validate first, then inspect errors
+-- (shown, not run) Shown in the video, not run.
+-- -- dry run: report errors, load nothing
+-- COPY INTO raw.orders FROM @landing/orders/
+-- FILE_FORMAT = (FORMAT_NAME = 'ff_csv') MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+-- VALIDATION_MODE = RETURN_ERRORS;
+-- 
+-- -- after a load with ON_ERROR = CONTINUE: which rows were rejected?
+-- SELECT * FROM TABLE(VALIDATE(raw.orders, JOB_ID => '_last'));
+
+-- ---- Prove what was loaded: COPY_HISTORY
+-- (shown, not run) Shown in the video, not run.
+-- SELECT file_name, status, row_count, row_parsed,
+--        first_error_message, last_load_time
+-- FROM   TABLE(INFORMATION_SCHEMA.COPY_HISTORY(
+--          TABLE_NAME => 'SHOPFLOW.RAW.ORDERS',
+--          START_TIME => DATEADD(day, -1, CURRENT_TIMESTAMP())))
+-- ORDER  BY last_load_time DESC;
+-- 
+-- -- account-wide, up to 365 days (with some delay):
+-- -- SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY;
+
+-- ---- External stage on S3 (no keys)
+-- (shown, not run) Shown in the video, not run.
+-- USE ROLE ACCOUNTADMIN;
+-- CREATE STORAGE INTEGRATION s3_shopflow
+--   TYPE = EXTERNAL_STAGE  STORAGE_PROVIDER = 'S3'  ENABLED = TRUE
+--   STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::111122223333:role/snowflake-shopflow'
+--   STORAGE_ALLOWED_LOCATIONS = ('s3://shopflow-landing/');
+-- 
+-- DESC INTEGRATION s3_shopflow;   -- copy STORAGE_AWS_IAM_USER_ARN + EXTERNAL_ID
+--                                 -- into the IAM role's trust policy
+-- GRANT USAGE ON INTEGRATION s3_shopflow TO ROLE loader;
+-- 
+-- USE ROLE loader;
+-- CREATE STAGE raw.s3_landing
+--   URL = 's3://shopflow-landing/'
+--   STORAGE_INTEGRATION = s3_shopflow
+--   FILE_FORMAT = (TYPE = PARQUET);
+
+-- ---- Unloading: Snowflake → files
+-- (shown, not run) Shown in the video, not run.
+-- COPY INTO @s3_landing/exports/daily_sales/
+-- FROM (SELECT * FROM shopflow.gold.daily_sales
+--       WHERE order_date = CURRENT_DATE() - 1)
+-- FILE_FORMAT = (TYPE = PARQUET)
+-- HEADER = TRUE
+-- MAX_FILE_SIZE = 268435456     -- 256 MB per file
+-- OVERWRITE = TRUE;
+

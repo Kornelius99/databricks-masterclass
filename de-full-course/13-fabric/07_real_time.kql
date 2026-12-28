@@ -1,0 +1,17 @@
+// Microsoft Fabric · Module 7: Real-Time Intelligence: Eventstream, Eventhouse, KQL and Spark Structured Streaming
+// The code from the video, in the order it is shown.
+
+// ---- KQL: the language of the eventhouse
+// (shown, not run) Shown in the video, not run.
+// // Clicks per page per minute, last 15 minutes
+// clicks
+// | where event_ts > ago(15m)
+// | summarize clicks = count() by page, bin(event_ts, 1m)
+// | render timechart
+// 
+// // Funnel: how many users reached the cart after viewing a product?
+// clicks
+// | where event_ts > ago(1d)
+// | summarize viewed = dcountif(user_id, page startswith "/product"),
+//             carted = dcountif(user_id, page == "/cart")
+

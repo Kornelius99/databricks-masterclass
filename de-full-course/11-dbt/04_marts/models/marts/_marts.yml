@@ -1,0 +1,20 @@
+models:
+  - name: fct_orders
+    description: "One row per order. Revenue after discounts; use is_completed for sales reporting."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_customers'), field: customer_id}
+
+  - name: dim_customers
+    description: "One row per customer, with lifetime metrics from completed orders."
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: customer_tier
+        data_tests:
+          - accepted_values:
+              arguments: {values: [gold, silver, bronze]}
